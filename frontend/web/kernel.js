@@ -520,18 +520,20 @@ function gatewayActiveEngine(status){
     convNone:['无需转换','無需轉換','Not needed'],
     convPending:['尚未完成','尚未完成','Pending'],
     recommended:['推荐','推薦','Recommended'],
+    pyBadgeHub:['稳定 · 推荐','穩定 · 推薦','Stable · Recommended'],
+    goBadgeHub:['性能好','效能佳','High performance'],
     pyBulletsHub:[
-      '支持智能多进程、多线程调度',
-      '支持现有 JSONL 与 SQLite 数据格式',
+      '成熟稳定，兼容性最佳，支持智能多进程与多线程调度',
+      '兼容现有 JSONL 与 SQLite 数据格式',
       '本项目持续维护'
     ],
     pyBulletsHubHant:[
-      '支援智慧多程序、多執行緒排程',
-      '支援現有 JSONL 與 SQLite 資料格式',
+      '成熟穩定，相容性最佳，支援智慧多程序與多執行緒排程',
+      '相容現有 JSONL 與 SQLite 資料格式',
       '本專案持續維護'
     ],
     pyBulletsHubEn:[
-      'Smart multi-process and multi-thread workers',
+      'Mature and stable with broad compatibility; smart multi-process & multi-thread workers',
       'Supports both JSONL and SQLite storage',
       'Actively maintained in this repository'
     ],
@@ -551,19 +553,19 @@ function gatewayActiveEngine(status){
       'Python features maintained at WorkBuddy2API-Hub'
     ],
     goBulletsBase:[
-      '高性能 Go 原生并发网关',
-      '需要使用 SQLite 数据存储（可自动备份并转换）',
-      '后续 Go 内核更新及修复由 WorkBuddy2API-Hub-go 提供'
+      '高性能 Go 原生并发网关，并发性能更好、内存占用更低',
+      '仍可能存在少量 Bug，整体稳定性不如 Python 内核',
+      '需要使用 SQLite 数据存储（可自动备份并转换），可随时切回 Python'
     ],
     goBulletsBaseHant:[
-      '高效能 Go 原生並發閘道',
-      '需要使用 SQLite 資料儲存（可自動備份並轉換）',
-      '後續 Go 核心更新及修復由 WorkBuddy2API-Hub-go 提供'
+      '高效能 Go 原生並發閘道，並發效能更佳、記憶體佔用更低',
+      '仍可能存在少量 Bug，整體穩定性不如 Python 核心',
+      '需要使用 SQLite 資料儲存（可自動備份並轉換），可隨時切回 Python'
     ],
     goBulletsBaseEn:[
-      'High-concurrency Go native gateway',
-      'Requires SQLite storage (automatic backup & conversion)',
-      'Go engine maintained at WorkBuddy2API-Hub-go'
+      'High-concurrency Go native gateway with lower memory usage',
+      'May still have minor bugs; overall stability is below Python classic',
+      'Requires SQLite storage (auto backup & conversion); switch back to Python anytime'
     ],
     goBulletsRepo:[
       '高性能 Go 原生并发网关',
@@ -751,10 +753,21 @@ function gatewayActiveEngine(status){
       el('GoTitle').textContent = '⚡ ' + t('goEngine');
       el('CardPython').classList.toggle('recommended', rec === 'python');
       el('CardGo').classList.toggle('recommended', rec === 'go');
-      el('RecPython').hidden = rec !== 'python';
-      el('RecGo').hidden = rec !== 'go';
-      el('RecPython').textContent = t('recommended');
-      el('RecGo').textContent = t('recommended');
+      if(isHub){
+        el('RecPython').hidden = false;
+        el('RecGo').hidden = false;
+        el('RecPython').classList.remove('perf');
+        el('RecGo').classList.toggle('perf', rec !== 'go');
+        el('RecPython').textContent = t('pyBadgeHub');
+        el('RecGo').textContent = t('goBadgeHub');
+      }else{
+        el('RecPython').hidden = rec !== 'python';
+        el('RecGo').hidden = rec !== 'go';
+        el('RecPython').classList.remove('perf');
+        el('RecGo').classList.remove('perf');
+        el('RecPython').textContent = t('recommended');
+        el('RecGo').textContent = t('recommended');
+      }
 
       const pyKey = isHub
         ? (lang==='en' ? 'pyBulletsHubEn' : lang==='zh-Hant' ? 'pyBulletsHubHant' : 'pyBulletsHub')
@@ -767,8 +780,7 @@ function gatewayActiveEngine(status){
 
       el('HubLink').hidden = isHub;
       el('HubLink').textContent = t('hubLink');
-      el('GoLink').hidden = !isHub;
-      el('GoLink').textContent = t('goLink');
+      el('GoLink').hidden = true;
 
       const btnPy = el('ChoosePython');
       const btnGo = el('ChooseGo');

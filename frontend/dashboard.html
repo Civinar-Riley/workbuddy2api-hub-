@@ -2684,7 +2684,7 @@ if(!window.__NEXT_UI__ && defaultConsoleLayout) {
     "未提供的指标显示为 —。": "Unavailable metrics are shown as —.",
     "Go 原生": "Go native",
     "Go 原生 · 实验性": "Go native · Experimental",
-    "两个项目目前同步维护 Python 和 Go 内核。查看": "Both projects currently maintain Python and Go. See",
+    "本项目同时维护 Python 经典内核（更稳定）与 Go 原生内核（性能更好），共用账号、配置与 SQLite 账本，可随时切换。": "Both Python classic (more stable) and Go native (faster) engines are maintained here, sharing accounts, settings, and the SQLite ledger.",
     "沿用完整 Python 处理流程，默认模式。": "Default mode. Python handles all requests.",
     "Go 异常退出时自动切回 Python，不重放已发出的请求": "Switch to Python if Go exits unexpectedly. Sent requests are never replayed.",
     "仅保存": "Save only",
@@ -5019,7 +5019,7 @@ if(!window.__NEXT_UI__ && defaultConsoleLayout) {
     "未提供的指标显示为 —。": "未提供的指標顯示為 —。",
     "Go 原生": "Go 原生",
     "Go 原生 · 实验性": "Go 原生 · 實驗性",
-    "两个项目目前同步维护 Python 和 Go 内核。查看": "兩個專案目前同步維護 Python 和 Go 核心。查看",
+    "本项目同时维护 Python 经典内核（更稳定）与 Go 原生内核（性能更好），共用账号、配置与 SQLite 账本，可随时切换。": "本專案同時維護 Python 經典核心（更穩定）與 Go 原生核心（效能更好），共用帳號、設定與 SQLite 帳本，可隨時切換。",
     "沿用完整 Python 处理流程，默认模式。": "沿用完整 Python 處理流程，預設模式。",
     "Go 异常退出时自动切回 Python，不重放已发出的请求": "Go 意外結束時自動切回 Python，不重送已發出的請求",
     "仅保存": "僅儲存",
@@ -10706,6 +10706,9 @@ footer .log-path summary{cursor:pointer;color:var(--accent)}
 #gatewayWizard .gw-rec {
   padding:2px 8px; border-radius:999px; font-size:11px; font-weight:600;
   background:var(--accent-soft); color:var(--accent);
+}
+#gatewayWizard .gw-rec.perf {
+  background:var(--bg2, rgba(128,128,128,.14)); color:var(--fg, inherit);
 }
 #gatewayWizard .gw-bullets {
   margin:0; padding-left:18px; color:var(--dim); font-size:12.5px; line-height:1.55;

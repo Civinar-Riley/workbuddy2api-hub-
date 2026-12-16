@@ -130,7 +130,10 @@ def check(browser, url):
     expect(loc("#gwAccounts")).to_contain_text("7")
     expect(loc("#gwRequests")).to_contain_text("321")
     expect(loc("#gwRecPython")).to_be_visible()
-    expect(loc("#gwRecGo")).to_be_hidden()
+    expect(loc("#gwRecPython")).to_contain_text("稳定")
+    expect(loc("#gwRecGo")).to_be_visible()
+    expect(loc("#gwRecGo")).to_contain_text("性能好")
+    expect(loc("#gwGoLink")).to_be_hidden()
     assert dialog.evaluate("d=>d.scrollWidth<=d.clientWidth + 1")
 
     # ESC cannot skip mandatory initial onboarding.
