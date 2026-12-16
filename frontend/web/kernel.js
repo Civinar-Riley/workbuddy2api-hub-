@@ -453,7 +453,19 @@ function gatewayActiveEngine(status){
   el('Refresh').onclick=()=>{dirty=false;stale=false;upgradeMessage='';upgradeError=false;unresolvedMsg='';unresolvedError=false;refresh();};
   el('Save').onclick=()=>save(false);
   el('Apply').onclick=()=>save(true);
-  const wake=()=>{if(visible())refresh();else if(!switching)clearTimeout(timer);};
+  let wasVisible=false;
+  const wake=()=>{
+    const nowVisible=visible();
+    if(nowVisible){
+      if(!wasVisible){
+        wasVisible=true;
+        refresh();
+      }
+    }else{
+      wasVisible=false;
+      if(!switching) clearTimeout(timer);
+    }
+  };
   document.addEventListener('visibilitychange',wake);
   const observer=new MutationObserver(wake);
   for(const target of [panel,document.getElementById('pageSettings')]){

@@ -161,6 +161,14 @@ class GatewayControl:
         store = wb_ledger.store(self.proxy.USAGE_LOG)
         return store.clear_hybrid_unresolved() if store is not None else 0
 
+    def refresh_account(self, uid):
+        if not self.managed_panel:
+            raise ValueError("managed panel required")
+        result = self._admin("/refresh-account", 40, {"epoch": self.epoch, "uid": str(uid or "")})
+        if result.get("epoch") != self.epoch:
+            raise ValueError("gateway epoch mismatch")
+        return bool(result.get("refreshed")), str(result.get("error") or "")
+
     def reload_settings(self):
         try:
             self.panel_action("reload")

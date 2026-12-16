@@ -15626,7 +15626,7 @@ async function switchViewRealm(r){
   RECENT_PAGE = 1;
   window.updateUI();
   if(r === "all"){
-    await Promise.all([loadModels(), loadAnalytics(), refresh(),
+    await Promise.all([loadModels(), (window.wbaReloadUsage ? window.wbaReloadUsage() : loadAnalytics()), refresh(),
                        loadCodeartsOverview(true), loadRaccoonOverview(true)]);
     return;
   }
@@ -15637,19 +15637,19 @@ async function switchViewRealm(r){
   if(r === "codearts"){
     // CodeArts 没有 WorkBuddy 的账号池/成长任务/调度器，别拿空数据去刷那些接口。
     await Promise.all([loadCodeartsOverview(true), loadModels(),
-                       loadAnalytics(), refresh()]);
+                       (window.wbaReloadUsage ? window.wbaReloadUsage() : loadAnalytics()), refresh()]);
     return;
   }
   if(r === "raccoon"){
     // 小浣熊独立账号池与目录，单独拉概览。
     await Promise.all([loadRaccoonOverview(true), loadModels(),
-                       loadAnalytics(), refresh()]);
+                       (window.wbaReloadUsage ? window.wbaReloadUsage() : loadAnalytics()), refresh()]);
     return;
   }
   // 并行发起，不要逐个 await：国内版的成长任务一次要约 2 秒（上游两个接口），
   // 串行排队时后面那些毫秒级的用量接口全被它堵着，切过去看着就是"过几秒才刷新"。
   await Promise.all([loadAccounts(), loadModels(), loadGrowthTasks(),
-                     loadSchedulerStatus(), loadAnalytics(), refresh()]);
+                     loadSchedulerStatus(), (window.wbaReloadUsage ? window.wbaReloadUsage() : loadAnalytics()), refresh()]);
 };
 
 function realmLabel(r){
@@ -15701,6 +15701,9 @@ async function setActiveGatewayRealm(realm, followView = false){
   toast("网关默认上游已切换并永久保存为: " + realmLabel(active));
   if(followView && window.VIEW_REALM !== active) return switchViewRealm(active);
   window.updateUI();
+  if(currentMainTab === 'analytics' && window.wbaReloadUsage){
+    return Promise.all([refresh(), window.wbaReloadUsage()]);
+  }
   return refresh();
 }
 
@@ -34966,6 +34969,13 @@ window.wbaReloadUsage = function(){
   recentListSeq++;
   recentListRevision = '';
   recentListRows = [];
+  if(currentMainTab !== 'analytics'){
+    boardRecentAt = 0;
+    const list = $('recentList');
+    if(list) list.innerHTML = '<div class="empty">正在按所选出口加载…</div>';
+    return Promise.resolve();
+  }
+  boardRecentAt = Date.now();
   $('recentList').innerHTML = '<div class="empty">正在按所选出口加载…</div>';
   return Promise.all([loadRange(false, true), loadRecent()]);
 };
@@ -37797,6 +37807,22 @@ if (typeof SORT_DENY_TABLES !== 'undefined' && SORT_DENY_TABLES && SORT_DENY_TAB
     return !!(search && searchResults);
   }
 
+  function addClassOnce(el, cls){
+    if(el && el.classList && !el.classList.contains(cls)) el.classList.add(cls);
+  }
+  function removeClassOnce(el, cls){
+    if(el && el.classList && el.classList.contains(cls)) el.classList.remove(cls);
+  }
+  function setAttrOnce(el, name, val){
+    if(el && el.getAttribute(name) !== val) el.setAttribute(name, val);
+  }
+  function removeAttrOnce(el, name){
+    if(el && el.hasAttribute(name)) el.removeAttribute(name);
+  }
+  function setTextOnce(el, val){
+    if(el && el.textContent !== val) el.textContent = val;
+  }
+
   function markDescription(section, heading){
     if(!section || !heading) return;
     var siblings = directChildren(section);
@@ -37810,7 +37836,7 @@ if (typeof SORT_DENY_TABLES !== 'undefined' && SORT_DENY_TABLES && SORT_DENY_TAB
       if(!seenHeading || node.classList.contains('next-setting-compact-controls')) continue;
       if(node.matches && node.matches('input, select, textarea, button, label, table, details, .help-detail')) continue;
       if(!containsControl(node)){
-        node.classList.add('next-setting-compact-desc');
+        addClassOnce(node, 'next-setting-compact-desc');
         return;
       }
     }
@@ -37845,14 +37871,14 @@ if (typeof SORT_DENY_TABLES !== 'undefined' && SORT_DENY_TABLES && SORT_DENY_TAB
     );
     var compact = !!COMPACT_KEYS[key] || (!COMPLEX_KEYS[key] && !hasComplexMarkup && primary.length === 1);
     if(!compact || !heading){
-      section.classList.remove('next-setting-compact');
-      section.removeAttribute('data-setting-compact');
+      removeClassOnce(section, 'next-setting-compact');
+      removeAttrOnce(section, 'data-setting-compact');
       return;
     }
 
-    section.classList.add('next-setting-compact');
-    section.setAttribute('data-setting-compact', '1');
-    heading.classList.add('next-setting-compact-title');
+    addClassOnce(section, 'next-setting-compact');
+    setAttrOnce(section, 'data-setting-compact', '1');
+    addClassOnce(heading, 'next-setting-compact-title');
 
     var copy = heading.parentElement;
     if(copy === section){
@@ -37865,19 +37891,19 @@ if (typeof SORT_DENY_TABLES !== 'undefined' && SORT_DENY_TABLES && SORT_DENY_TAB
           !node.querySelector('textarea, table');
       });
       if(controls){
-        controls.classList.add('next-setting-compact-controls');
+        addClassOnce(controls, 'next-setting-compact-controls');
       } else {
         wrapLooseControls(section, heading);
       }
     } else if(copy && copy.parentElement === section){
-      copy.classList.add('next-setting-compact-copy');
+      addClassOnce(copy, 'next-setting-compact-copy');
       var main = copy.parentElement;
-      main.classList.add('next-setting-compact-main');
+      addClassOnce(main, 'next-setting-compact-main');
       var siblings = directChildren(main);
       for(var i = 0; i < siblings.length; i++){
         if(siblings[i] === copy) continue;
         if(containsControl(siblings[i])){
-          siblings[i].classList.add('next-setting-compact-controls');
+          addClassOnce(siblings[i], 'next-setting-compact-controls');
           break;
         }
       }
@@ -37927,9 +37953,9 @@ if (typeof SORT_DENY_TABLES !== 'undefined' && SORT_DENY_TABLES && SORT_DENY_TAB
         count.className = 'next-settings-group-count';
         button.appendChild(count);
       }
-      count.textContent = String(counts[key] || 0);
+      setTextOnce(count, String(counts[key] || 0));
       var label = button.querySelector('.next-settings-group-label');
-      if(label && GROUPS[key]) label.textContent = GROUPS[key].title;
+      if(label && GROUPS[key]) setTextOnce(label, GROUPS[key].title);
     }
   }
 
@@ -37938,8 +37964,9 @@ if (typeof SORT_DENY_TABLES !== 'undefined' && SORT_DENY_TABLES && SORT_DENY_TAB
     for(var i = 0; i < buttons.length; i++){
       var key = normalizeGroup(buttons[i].getAttribute('data-settings-group'));
       var active = key === group;
-      buttons[i].classList.toggle('active', active);
-      buttons[i].setAttribute('aria-pressed', String(active));
+      if(active) addClassOnce(buttons[i], 'active');
+      else removeClassOnce(buttons[i], 'active');
+      setAttrOnce(buttons[i], 'aria-pressed', String(active));
     }
   }
 
@@ -37949,13 +37976,14 @@ if (typeof SORT_DENY_TABLES !== 'undefined' && SORT_DENY_TABLES && SORT_DENY_TAB
     var meta = GROUPS[group] || GROUPS.basic;
     var title = document.getElementById('nextSettingsTitle');
     var desc = document.getElementById('nextSettingsDesc');
-    if(title) title.textContent = meta.title;
-    if(desc) desc.textContent = meta.desc;
+    setTextOnce(title, meta.title);
+    setTextOnce(desc, meta.desc);
     setActiveButton(group);
     updateCounts();
     var sections = getSections();
     for(var i = 0; i < sections.length; i++){
-      sections[i].hidden = sections[i].getAttribute('data-next-hidden') === '1' || groupOf(sections[i]) !== group;
+      var nextHidden = sections[i].getAttribute('data-next-hidden') === '1' || groupOf(sections[i]) !== group;
+      if(sections[i].hidden !== nextHidden) sections[i].hidden = nextHidden;
     }
   }
 
@@ -38088,11 +38116,29 @@ if (typeof SORT_DENY_TABLES !== 'undefined' && SORT_DENY_TABLES && SORT_DENY_TAB
     }, true);
   }
 
+  function startObservingSettings(){
+    if(!observer || !page) return;
+    observer.observe(page, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['data-settings-group', 'data-next-hidden', 'style']
+    });
+  }
+
   function refresh(){
     if(!ensureLayout()) return;
-    decorateAll();
-    syncGroupUI(currentGroup || readSavedGroup());
-    bindSearch();
+    if(observer) observer.disconnect();
+    try {
+      decorateAll();
+      syncGroupUI(currentGroup || readSavedGroup());
+      bindSearch();
+    } finally {
+      if(observer){
+        if(typeof observer.takeRecords === 'function') observer.takeRecords();
+        startObservingSettings();
+      }
+    }
   }
 
   function scheduleRefresh(){
@@ -38110,12 +38156,7 @@ if (typeof SORT_DENY_TABLES !== 'undefined' && SORT_DENY_TABLES && SORT_DENY_TAB
         if(records[i].type === 'childList' || records[i].type === 'attributes') return scheduleRefresh();
       }
     });
-    observer.observe(page, {
-      childList: true,
-      subtree: true,
-      attributes: true,
-      attributeFilter: ['data-settings-group', 'data-next-hidden', 'style']
-    });
+    startObservingSettings();
   }
 
   function bindGroupNavigation(){

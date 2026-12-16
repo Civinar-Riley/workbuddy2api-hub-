@@ -3,6 +3,7 @@
 The proxy supplies live application state explicitly; this module never imports the launcher.
 """
 
+import http.client
 import os
 import random
 import time
@@ -446,6 +447,21 @@ def accounts_refresh(app, payload):
     import wb_workers
 
     def refresh(account):
+        if os.environ.get("WB_GO_PARENT") == "1":
+            if getattr(account, "is_api_key", False):
+                return {"uid": account.uid, "ok": False, "error": "静态 API Key 无需刷新凭证"}
+            if not getattr(account, "refresh_token", ""):
+                return {"uid": account.uid, "ok": False, "error": "缺少 refresh_token，请重新登录"}
+            ctl = getattr(app, "_HYBRID_CONTROL", None)
+            if ctl and getattr(ctl, "managed_panel", False):
+                try:
+                    ok, err = ctl.refresh_account(account.uid)
+                except (OSError, http.client.HTTPException, ValueError, RecursionError):
+                    ok, err = False, "Go 网关刷新请求失败，凭证仍会到期自动刷新"
+                account.sync_managed_credential()
+                return {"uid": account.uid, "ok": ok, "error": err}
+            account.sync_managed_credential()
+            return {"uid": account.uid, "ok": False, "error": "Go 自主模式下凭证由 Go 内核自动托管刷新"}
         ok = account.refresh()
         account.save(app.ACCOUNTS_DIR)
         return {"uid": account.uid, "ok": ok, "error": account.last_error}

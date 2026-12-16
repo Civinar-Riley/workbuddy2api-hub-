@@ -1,3 +1,10 @@
+## 未发布
+
+- `#160` Go 自治网关小浣熊出口对齐官方桌面端 `v1.3.2`、携带 `X-Client-Device-ID`、补齐系统提示词与工具描述指纹清洗并跳过 session sticky 改为多号均匀轮询；Python 侧 `wb_raccoon.py` 同步对齐至 `v1.3.2`。
+- `#158` 新增 `realtime_credit_deduct` 实时积分扣减开关（默认开启）与 `apply_credit_to_account()` 幂等扣减入口；补齐流式 SSE 同帧/跨帧 `credit` 防覆盖与 `math.isfinite` 校验。
+- `#157` / `#136` 修复新版布局（`ui=next`）设置页 `MutationObserver` 自触发重绘导致的开关闪烁问题；修复切换网关视图出口后「实时活动流」未立即刷新及保留旧出口记录的问题。
+- `#156` 修复 Go 自主模式下点击「刷新凭证」直接报错失败的问题，改为通过 Go `/refresh-account` 管理接口执行凭证刷新并同步更新到 Python 面板。
+
 ## v2.7.5
 
 - **统一单弹窗升级向导**：合并原 SQLite 转换、Go 升级向导与内核选择为单向导连续流程，选择状态持久化至服务端（`engine-choice-v1.json`），跨浏览器与重启不重复弹窗；首次安装原仓库默认推荐 Python，保留设置页随时切换内核入口与直接回退 `v2.6.1` 提示。

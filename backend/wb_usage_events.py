@@ -1,6 +1,7 @@
 """Usage accounting, persistence and failure records. See wb_proxy for runtime composition."""
 
 import json
+import math
 import time
 import wb_codearts
 import wb_keyquota
@@ -277,7 +278,7 @@ def apply_credit_to_account(account, row, *, accounts_dir=None):
         if row.get("error") or row.get("outcome") not in (None, "completed"):
             return False
         amount = float(row.get("credit") or 0)
-        if amount <= 0 or amount > 5000.0:
+        if not math.isfinite(amount) or amount <= 0 or amount > 5000.0:
             return False
         directory = accounts_dir or getattr(app, "ACCOUNTS_DIR", None)
         if directory and not wb_settings.realtime_credit_deduct(directory):

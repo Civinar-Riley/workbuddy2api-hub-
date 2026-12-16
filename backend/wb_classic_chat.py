@@ -386,7 +386,11 @@ class ChatRoutes:
                             u = maybe.get("usage")
                             if u:
                                 if last_usage is None or (u.get("total_tokens") or 0) >= (last_usage.get("total_tokens") or 0):
-                                    last_usage = u
+                                    last_usage = dict(u)
+                                if frame_credit > 0 and float(last_usage.get("credit") or 0) < frame_credit:
+                                    last_usage = dict(last_usage)
+                                    last_usage["credit"] = frame_credit
+                                    last_usage.setdefault("credit_source", "upstream_response")
                                 # Usage belongs in a trailing choices-less frame (the
                                 # include_usage contract), not on a chunk that also
                                 # carries choices: strict clients and downstream
