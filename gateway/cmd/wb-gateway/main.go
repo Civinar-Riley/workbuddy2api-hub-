@@ -23,7 +23,7 @@ import (
 )
 
 const (
-	version     = "2.7.4"
+	version     = "2.7.5"
 	major       = 1
 	minor       = 0
 	tokenHeader = "X-WB-Internal-Token"

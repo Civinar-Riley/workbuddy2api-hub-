@@ -34,6 +34,8 @@ def credit_days(days):
             t, c, n = daily.get(model, (0, 0, 0))
             daily[model] = t+tokens, c+credits, n+count
         for model, (tokens, credits, count) in daily.items():
+            if tokens <= 0:
+                continue
             output.append([model, dict(date=day, tokens=tokens, credits=credits, samples=count,
                                       credits_per_100m_tokens=credits/tokens*100_000_000)])
     return output
@@ -485,6 +487,7 @@ def _acquire(immediate=False):
 def task(op, local, *args):
     global _local, _last_work
     slot = _acquire(op == "sse") if _slots or _auto else None
+    child_failed = False
     if slot:
         try:
             raw = json.dumps([op, args], ensure_ascii=False, separators=(",", ":")).encode()+b"\n"
@@ -494,6 +497,7 @@ def task(op, local, *args):
                     slot.done += 1
                     slot.tasks[op] = slot.tasks.get(op, 0) + 1
                     return result
+                child_failed = True
             del raw
         except (OSError, ValueError, TypeError, RecursionError, subprocess.SubprocessError):
             slot.errors += 1
@@ -517,6 +521,8 @@ def task(op, local, *args):
         raise
     else:
         with _lock:
+            if child_failed:
+                slot.errors += 1
             _parent.done += 1
             _parent.tasks[op] = _parent.tasks.get(op, 0) + 1
         return result

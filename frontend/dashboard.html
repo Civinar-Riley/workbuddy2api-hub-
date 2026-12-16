@@ -6904,37 +6904,32 @@ html[data-ui="next"] .theme-style-group + .theme-sep{display:none!important}
 @media(max-width:820px){
   #conversionNotice { right:12px; bottom:calc(78px + env(safe-area-inset-bottom)); width:min(364px,calc(100vw - 24px)); }
 }
-:is(#usageUpgrade,#legacyRestore) {
+#legacyRestore {
   padding:24px; width:min(492px,calc(100vw - 28px)); box-sizing:border-box;
   max-height:calc(100dvh - 36px); overflow:auto; color:var(--fg);
   background:var(--panel); border:1px solid var(--line); border-radius:18px;
   box-shadow:0 18px 80px rgba(10,20,46,.22); font-size:14px; line-height:1.65;
 }
-:is(#usageUpgrade,#legacyRestore)::backdrop { background:rgba(16,24,40,.48); backdrop-filter:blur(3px); }
-:is(#usageUpgrade,#legacyRestore) .upgrade-kicker { display:flex;align-items:center;gap:8px;color:var(--accent);font-size:13px;font-weight:600; }
-:is(#usageUpgrade,#legacyRestore) h2 { margin:12px 0 8px; font-size:21px; letter-spacing:0; line-height:1.35; }
-:is(#usageUpgrade,#legacyRestore) p { margin:0; color:var(--dim); }
-:is(#usageUpgrade,#legacyRestore) .upgrade-summary {
+#legacyRestore::backdrop { background:rgba(16,24,40,.48); backdrop-filter:blur(3px); }
+#legacyRestore .upgrade-kicker { display:flex;align-items:center;gap:8px;color:var(--accent);font-size:13px;font-weight:600; }
+#legacyRestore h2 { margin:12px 0 8px; font-size:21px; letter-spacing:0; line-height:1.35; }
+#legacyRestore p { margin:0; color:var(--dim); }
+#legacyRestore .upgrade-summary {
   padding:14px 16px; margin:18px 0 12px; border-radius:12px; background:var(--panel2);
   border:1px solid var(--line); font-size:13px;
 }
-:is(#usageUpgrade,#legacyRestore) .upgrade-summary > div { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:6px; }
-:is(#usageUpgrade,#legacyRestore) .upgrade-summary b { font-variant-numeric:tabular-nums; }
-:is(#usageUpgrade,#legacyRestore) .upgrade-keep { margin-left:auto; padding:1px 8px; border-radius:6px; font-size:12px; background:var(--accent-soft); color:var(--accent); }
-:is(#usageUpgrade,#legacyRestore) .upgrade-scope { font-size:12px; }
-:is(#usageUpgrade,#legacyRestore) .upgrade-actions { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:8px; margin-top:22px; }
-:is(#usageUpgrade,#legacyRestore) .upgrade-actions button { font-size:13px; min-height:38px; padding:8px 13px; }
-:is(#usageUpgrade,#legacyRestore) #usageLater { margin-right:auto; background:transparent; border:0; box-shadow:none; color:var(--dim); }
-:is(#usageUpgrade,#legacyRestore) button:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
-:is(#usageUpgrade,#legacyRestore) #usageLater:hover { color:var(--fg); background:var(--panel2); }
-:is(#usageUpgrade,#legacyRestore) #usageUpgradeMsg { color:var(--bad); font-size:13px; }
-:is(#usageUpgrade,#legacyRestore) #usageUpgradeMsg:empty { display:none; }
-:is(#usageUpgrade,#legacyRestore)[aria-busy="true"] #usageUpgradeMsg { color:var(--dim); }
+#legacyRestore .upgrade-summary > div { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:6px; }
+#legacyRestore .upgrade-summary b { font-variant-numeric:tabular-nums; }
+#legacyRestore .upgrade-keep { margin-left:auto; padding:1px 8px; border-radius:6px; font-size:12px; background:var(--accent-soft); color:var(--accent); }
+#legacyRestore .upgrade-scope { font-size:12px; }
+#legacyRestore .upgrade-actions { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:8px; margin-top:22px; }
+#legacyRestore .upgrade-actions button { font-size:13px; min-height:38px; padding:8px 13px; }
+#legacyRestore button:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
 @media(max-width:520px){
-  :is(#usageUpgrade,#legacyRestore) { padding:20px; }
-  :is(#usageUpgrade,#legacyRestore) h2 { font-size:19px; }
-  :is(#usageUpgrade,#legacyRestore) .upgrade-actions { flex-direction:column-reverse; margin-top:16px; }
-  :is(#usageUpgrade,#legacyRestore) .upgrade-actions button { width:100%; }
+  #legacyRestore { padding:20px; }
+  #legacyRestore h2 { font-size:19px; }
+  #legacyRestore .upgrade-actions { flex-direction:column-reverse; margin-top:16px; }
+  #legacyRestore .upgrade-actions button { width:100%; }
 }
 #usageDbDetails { margin-top: 14px; font-variant-numeric: tabular-nums; }
 #usageDbDetails[hidden], #usageDbDetails [hidden] { display: none !important; }
@@ -10674,61 +10669,96 @@ footer .log-path summary{cursor:pointer;color:var(--accent)}
 </style>
 <style>
 #gatewayWizard {
-  box-sizing:border-box; width:min(536px,94vw); max-height:90dvh; overflow:auto;
-  padding:clamp(16px,4vw,28px); border:1px solid var(--line); border-radius:20px;
-  background:var(--panel); color:var(--fg); box-shadow:0 24px 90px #07153240;
-  line-height:1.6; overflow-wrap:anywhere; margin:auto;
-}
-#gatewayWizard::backdrop {background:#10182880;backdrop-filter:blur(4px)}
-#gatewayWizard h2 {margin:4px 0 8px;font-size:22px;line-height:1.35}
-#gatewayWizard p {margin:6px 0;color:var(--dim);font-size:14px}
-#gatewayWizard strong, #gatewayWizard #gwResult {color:var(--accent)}
-#gatewayWizard #gwResult.blocked,#gatewayWizard #gwError {color:var(--bad)}
-#gatewayWizard dl {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding:16px;border-radius:14px;background:var(--panel2);margin:16px 0}
-#gatewayWizard dt {font-size:12px;color:var(--dim)}
-#gatewayWizard dd {margin:0;font-size:18px;font-weight:600;font-variant-numeric:tabular-nums}
-#gatewayWizard progress {width:100%;accent-color:var(--accent)}
-#gatewayWizard footer {display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:18px}
-#gatewayWizard details {color:var(--dim);font-size:13px}
-#gatewayWizard summary {cursor:pointer}
-#gatewayWizard #gwBackup {font:12px/1.6 monospace;user-select:all}
-#gatewayWizard button[data-wiz="later"] {background:transparent;color:var(--dim);box-shadow:none}
-#gatewayWizard button[data-wiz="keep"] {background:var(--panel2);color:var(--fg);border:1px solid var(--line);box-shadow:none}
-#gatewayWizard button[data-wiz="keep"]:hover,#gatewayWizard button[data-wiz="later"]:hover {color:var(--accent);background:var(--panel2)}
-#gatewayWizard button,#gwReview {min-height:40px;white-space:normal}
-#gatewayWizard [hidden],#gwReview[hidden] {display:none!important}
-@media(max-width:540px){#gatewayWizard footer{flex-direction:column-reverse}}
-#goCoreNoticeDialog {
-  box-sizing:border-box; width:min(548px,94vw); max-height:90dvh; overflow:auto;
+  box-sizing:border-box; width:min(680px,94vw); max-height:92dvh; overflow:auto;
   padding:clamp(16px,4vw,26px); border:1px solid var(--line); border-radius:20px;
   background:var(--panel); color:var(--fg); box-shadow:0 24px 90px #07153240;
-  line-height:1.6; overflow-wrap:anywhere; margin:auto;
+  line-height:1.55; overflow-wrap:anywhere; margin:auto;
 }
-#goCoreNoticeDialog::backdrop {background:#10182880;backdrop-filter:blur(4px)}
-#goCoreNoticeDialog .gcn-badge {
+#gatewayWizard::backdrop {background:#10182880;backdrop-filter:blur(4px)}
+#gatewayWizard h2 {margin:6px 0 6px;font-size:21px;line-height:1.35}
+#gatewayWizard p {margin:6px 0;color:var(--dim);font-size:13.5px}
+#gatewayWizard #gwStorage {
   display:inline-flex; align-items:center; padding:3px 10px; border-radius:999px;
-  font-size:12px; font-weight:600; background:rgba(217,119,6,.14); color:var(--warn);
+  font-size:12px; font-weight:600; background:var(--accent-soft); color:var(--accent);
 }
-#goCoreNoticeDialog h2 {margin:10px 0 8px;font-size:21px;line-height:1.35}
-#goCoreNoticeDialog p {margin:6px 0;color:var(--dim);font-size:14px}
-#goCoreNoticeDialog .gcn-card {
-  margin:14px 0; padding:12px 14px; border-radius:14px;
-  background:var(--panel2); border:1px solid var(--line); font-size:13px;
+#gatewayWizard #gwResult {color:var(--accent); font-size:13.5px; font-weight:500}
+#gatewayWizard #gwResult.blocked,#gatewayWizard #gwError {color:var(--bad); font-size:13.5px}
+#gatewayWizard dl.gw-env {
+  display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px 14px;
+  padding:13px 15px; border-radius:14px; background:var(--panel2); margin:12px 0;
+  border:1px solid var(--line);
 }
-#goCoreNoticeDialog .gcn-card strong {display:block;color:var(--fg);margin-bottom:4px}
-#goCoreNoticeDialog .gcn-card span {color:var(--dim)}
-#goCoreNoticeDialog .gcn-rollback {font-size:13px;line-height:1.55;color:var(--fg)}
-#goCoreNoticeDialog #gcnEvidence {display:block;margin:4px 0;color:var(--dim)}
-#goCoreNoticeDialog #gcnBackup {display:block}
-#goCoreNoticeDialog #gcnStatus {color:var(--accent);font-weight:500}
-#goCoreNoticeDialog #gcnError {color:var(--bad)}
-#goCoreNoticeDialog #gcnProject {display:inline-block;margin-top:8px;color:var(--accent);font-size:13px}
-#goCoreNoticeDialog [hidden] {display:none!important}
-#goCoreNoticeDialog footer {display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:18px}
-#goCoreNoticeDialog footer button {min-height:40px;white-space:normal}
-#goCoreNoticeDialog #gcnGo {background:var(--panel2);color:var(--fg);border:1px solid var(--line);box-shadow:none}
-#goCoreNoticeDialog #gcnGo:hover {color:var(--accent);background:var(--panel2)}
-@media(max-width:540px){#goCoreNoticeDialog footer{flex-direction:column-reverse}}
+#gatewayWizard dl.gw-env > div {min-width:0}
+#gatewayWizard dt {font-size:11.5px;color:var(--dim)}
+#gatewayWizard dd {margin:2px 0 0;font-size:15px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--fg)}
+#gatewayWizard .gw-cards {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin:14px 0;
+}
+#gatewayWizard .gw-card {
+  display:flex; flex-direction:column; gap:8px; padding:14px; border-radius:14px;
+  background:var(--panel2); border:1px solid var(--line); min-width:0;
+}
+#gatewayWizard .gw-card.recommended {border-color:var(--accent); box-shadow:0 0 0 1px var(--accent-soft)}
+#gatewayWizard .gw-card-head {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#gatewayWizard .gw-card-head strong {font-size:15px;color:var(--fg)}
+#gatewayWizard .gw-rec {
+  padding:2px 8px; border-radius:999px; font-size:11px; font-weight:600;
+  background:var(--accent-soft); color:var(--accent);
+}
+#gatewayWizard .gw-bullets {
+  margin:0; padding-left:18px; color:var(--dim); font-size:12.5px; line-height:1.55;
+  flex:1;
+}
+#gatewayWizard .gw-bullets li {margin:2px 0}
+#gatewayWizard .gw-card-link {font-size:12px; color:var(--accent); text-decoration:none}
+#gatewayWizard .gw-card-link:hover {text-decoration:underline}
+#gatewayWizard .gw-card button {width:100%; margin-top:4px}
+#gatewayWizard .gw-card button.sec,
+#gatewayWizard button[data-wiz="keep"],
+#gatewayWizard #gwStorageBack,
+#gatewayWizard #gwKeepJsonl {
+  background:var(--panel); color:var(--fg); border:1px solid var(--line); box-shadow:none;
+}
+#gatewayWizard .gw-card button.sec:hover,
+#gatewayWizard button[data-wiz="keep"]:hover,
+#gatewayWizard #gwStorageBack:hover,
+#gatewayWizard #gwKeepJsonl:hover {color:var(--accent); border-color:var(--accent)}
+#gatewayWizard .gw-storage-box {
+  padding:14px 16px; border-radius:14px; background:var(--panel2); border:1px solid var(--line); margin:12px 0;
+}
+#gatewayWizard .gw-storage-actions {
+  display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end; margin-top:14px;
+}
+#gatewayWizard #gwStorageBack {margin-right:auto}
+#gatewayWizard progress {width:100%;accent-color:var(--accent);height:10px}
+#gatewayWizard .gw-checklist {
+  list-style:none; margin:12px 0; padding:12px 14px; border-radius:14px;
+  background:var(--panel2); border:1px solid var(--line); font-size:13.5px;
+}
+#gatewayWizard .gw-checklist li {padding:3px 0; color:var(--fg)}
+#gatewayWizard .gw-restart {
+  padding:10px 12px; border-radius:10px; background:rgba(217,119,6,.12);
+  color:var(--warn); font-size:13px; font-weight:500;
+}
+#gatewayWizard details {color:var(--dim);font-size:13px;margin:10px 0}
+#gatewayWizard summary {cursor:pointer}
+#gatewayWizard #gwBackup {font:12px/1.6 monospace;user-select:all}
+#gatewayWizard .gw-rollback {
+  margin-top:12px; padding:10px 12px; border-radius:12px; background:var(--panel2);
+  border:1px solid var(--line); font-size:12.5px; line-height:1.5; color:var(--dim);
+}
+#gatewayWizard .gw-rollback p {margin:2px 0; font-size:12.5px}
+#gatewayWizard .gw-rollback strong {display:block; margin-top:4px; color:var(--fg); font-size:12.5px}
+#gatewayWizard footer {display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:16px}
+#gatewayWizard button,#gwReview {min-height:40px;white-space:normal}
+#gatewayWizard [hidden],#gwReview[hidden] {display:none!important}
+@media(max-width:560px){
+  #gatewayWizard dl.gw-env {grid-template-columns:repeat(2,minmax(0,1fr))}
+  #gatewayWizard .gw-cards {grid-template-columns:1fr}
+  #gatewayWizard .gw-storage-actions,#gatewayWizard footer {flex-direction:column-reverse}
+  #gatewayWizard .gw-storage-actions button,#gatewayWizard footer button {width:100%}
+  #gatewayWizard #gwStorageBack {margin-right:0}
+}
 <!--wb-panel:kernel.css-->
 <!--wb-panel:selftest.css-->
 </style>
@@ -10930,69 +10960,70 @@ footer .log-path summary{cursor:pointer;color:var(--accent)}
   <strong id="gwStorage"></strong>
   <h2 id="gwTitle" tabindex="-1"></h2>
   <p id="gwInfo"></p>
-  <dl>
-    <div><dt data-wiz="accounts"></dt><dd id="gwAccounts"></dd></div>
-    <div><dt data-wiz="requests"></dt><dd id="gwRequests"></dd></div>
-    <div><dt>Tokens</dt><dd id="gwTokens"></dd></div>
-    <div><dt data-wiz="credit"></dt><dd id="gwCredit"></dd></div>
-  </dl>
-  <details><summary data-wiz="backup"></summary><p id="gwBackup"></p></details>
-  <p id="gwResult"></p>
+  <div id="gwStepSelect">
+    <dl class="gw-env">
+      <div><dt id="gwLblEngine"></dt><dd id="gwCurrentEngine"></dd></div>
+      <div><dt id="gwLblStorage"></dt><dd id="gwCurrentStorage"></dd></div>
+      <div><dt id="gwLblAccounts"></dt><dd id="gwAccounts"></dd></div>
+      <div><dt id="gwLblRequests"></dt><dd id="gwRequests"></dd></div>
+      <div><dt>Tokens</dt><dd id="gwTokens"></dd></div>
+      <div><dt id="gwLblConverted"></dt><dd id="gwConvertState"></dd></div>
+    </dl>
+    <span id="gwCredit" hidden></span>
+    <div class="gw-cards">
+      <div id="gwCardPython" class="gw-card">
+        <div class="gw-card-head">
+          <strong id="gwPyTitle"></strong>
+          <span id="gwRecPython" class="gw-rec" hidden></span>
+        </div>
+        <ul id="gwPythonBullets" class="gw-bullets"></ul>
+        <a id="gwHubLink" class="gw-card-link" href="https://github.com/niyouqianma/workbuddy2api-hub" target="_blank" rel="noopener noreferrer" hidden></a>
+        <button type="button" id="gwChoosePython" data-wiz="choose_python"></button>
+      </div>
+      <div id="gwCardGo" class="gw-card">
+        <div class="gw-card-head">
+          <strong id="gwGoTitle"></strong>
+          <span id="gwRecGo" class="gw-rec" hidden></span>
+        </div>
+        <ul id="gwGoBullets" class="gw-bullets"></ul>
+        <a id="gwGoLink" class="gw-card-link" href="https://github.com/niyouqianma/workbuddy2api-hub-go" target="_blank" rel="noopener noreferrer" hidden></a>
+        <button type="button" id="gwChooseGo" data-wiz="choose_go"></button>
+      </div>
+    </div>
+  </div>
+  <div id="gwStepStorage" hidden>
+    <div class="gw-storage-box">
+      <strong id="gwStorageTitle"></strong>
+      <p id="gwStorageHint"></p>
+      <p id="gwStorageStats"></p>
+    </div>
+    <div class="gw-storage-actions">
+      <button type="button" id="gwStorageBack"></button>
+      <button type="button" id="gwKeepJsonl"></button>
+      <button type="button" id="gwConvertPython" class="primary"></button>
+    </div>
+  </div>
   <div id="gwProgress" hidden>
     <progress max="100" aria-labelledby="gwPhase"></progress>
     <p id="gwPhase" role="status"></p>
   </div>
+  <div id="gwStepDone" hidden>
+    <ul id="gwChecklist" class="gw-checklist"></ul>
+    <p id="gwRestartNote" class="gw-restart" hidden></p>
+    <details id="gwBackupBox" hidden><summary id="gwBackupSummary"></summary><p id="gwBackup"></p></details>
+  </div>
+  <p id="gwResult"></p>
+  <div id="gwRollbackBox" class="gw-rollback">
+    <p id="gwRollback"></p>
+    <p id="gwEvidence"></p>
+    <strong id="gwBackupHint"></strong>
+  </div>
   <p role="alert" id="gwError"></p>
-  <footer>
-    <button data-wiz="later" type="button"></button>
+  <footer id="gwFooter" hidden>
+    <button data-wiz="review" type="button"></button>
     <button data-wiz="keep" type="button"></button>
-    <button data-wiz="start" type="button" class="primary"></button>
     <button data-wiz="dismiss" type="button" class="primary"></button>
   </footer>
-</dialog>
-<dialog id="goCoreNoticeDialog" data-no-i18n aria-labelledby="gcnTitle" aria-describedby="gcnDesc gcnRollback gcnBackup">
-  <span class="gcn-badge" id="gcnBadge"></span>
-  <h2 id="gcnTitle" tabindex="-1"></h2>
-  <p id="gcnDesc"></p>
-  <div class="gcn-card">
-    <strong id="gcnCurrent"></strong>
-    <span id="gcnDetail"></span>
-  </div>
-  <div class="gcn-rollback">
-    <span id="gcnRollback"></span>
-    <span id="gcnEvidence"></span>
-    <strong id="gcnBackup"></strong>
-  </div>
-  <p id="gcnStatus" role="status" hidden></p>
-  <p id="gcnError" role="alert" hidden></p>
-  <a id="gcnProject" href="https://github.com/niyouqianma/workbuddy2api-hub-go" target="_blank" rel="noopener noreferrer"></a>
-  <footer>
-    <button type="button" id="gcnGo"></button>
-    <button type="button" id="gcnSwitchPython" class="primary"></button>
-    <button type="button" id="gcnAck" class="primary" hidden></button>
-  </footer>
-</dialog>
-<dialog id="usageUpgrade" aria-labelledby="usageUpgradeTitle" aria-describedby="usageUpgradeDesc usageUpgradeBackup">
-  <div class="upgrade-kicker">
-    <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-      <ellipse cx="12" cy="5" rx="8" ry="3.5"/>
-      <path d="M4 5v14c0 4.6 16 4.6 16 0V5M4 12c0 4.6 16 4.6 16 0"/>
-    </svg>
-    <span>用量存储升级</span>
-  </div>
-  <h2 id="usageUpgradeTitle">将全部用量记录转为 SQLite？</h2>
-  <p id="usageUpgradeDesc">重启时转换历史请求、Token 和积分，后续只写入 SQLite。</p>
-  <div class="upgrade-summary">
-    <div><span>已有用量记录</span><b id="usageUpgradeSize"></b><span class="upgrade-keep">保留原文件</span></div>
-    <p id="usageUpgradeBackup">原文件将保留为回退副本，请预留数据库所需空间。</p>
-  </div>
-  <p class="upgrade-scope">此选择对整个网关生效。转换前请先导出全量备份。</p>
-  <div id="usageUpgradeMsg" role="status"></div>
-  <div class="upgrade-actions">
-    <button type="button" class="sec" id="usageLater" autofocus onclick="this.closest('dialog').close()">下次再说</button>
-    <button type="button" class="sec" id="usageKeep" onclick="decideUsageUpgrade(false)">继续使用 JSONL</button>
-    <button type="button" id="usageConvert" onclick="decideUsageUpgrade(true)">转换并启用</button>
-  </div>
 </dialog>
 <!-- 面板闸门默认可见（fail-closed）。看板骨架是静态标记，闸门若初始 display:none，
      首帧会先把整块看板画出来、等 /panel/status 回来才盖住：无痕窗口 / 首次访问每次
@@ -20684,6 +20715,7 @@ async function renderDailyChatPanel(pending, intlAccts){
 // 统一通过 activityStatusOf(a) 判定（以今天真实流水为准，回落到本日本地时间前缀）。
 function updateTaskPageCheckinCards(){
   const allList = window.ACCOUNTS || [];
+  const checkinEligible = a => taskActive(a) && !a.apiKey && !a.enterpriseId && !a.accountBanned;
   const intlChkStateEl = document.getElementById("intlTodayCheckinState");
   const intlChkCard = document.getElementById("cardIntlTodayCheckin");
   if(intlChkStateEl){
@@ -20691,7 +20723,7 @@ function updateTaskPageCheckinCards(){
       intlChkStateEl.title = tip;
       if(intlChkCard) intlChkCard.title = tip;
     };
-    const intlAccts = allList.filter(a => a.realm === 'intl' && taskActive(a));
+    const intlAccts = allList.filter(a => a.realm === 'intl' && checkinEligible(a));
     if(!intlAccts.length){
       intlChkStateEl.textContent = '无国际账号';
       setChkTip('');
@@ -20722,7 +20754,7 @@ function updateTaskPageCheckinCards(){
       stateEl.title = tip;
       if(intlCard) intlCard.title = tip;
     };
-    const intlAccts = allList.filter(a => a.realm === 'intl' && taskActive(a));
+    const intlAccts = allList.filter(a => a.realm === 'intl' && taskActive(a) && !a.accountBanned);
     if(!intlAccts.length){
       stateEl.textContent = '无国际账号';
       setCardTip('');
@@ -20748,7 +20780,7 @@ function updateTaskPageCheckinCards(){
 
   const chkStateEl = document.getElementById("cnTodayCheckinState");
   if(chkStateEl){
-    let targetAccts = allList.filter(a => a.realm === 'cn' && taskActive(a));
+    let targetAccts = allList.filter(a => a.realm === 'cn' && checkinEligible(a));
     if(typeof CURRENT_GROWTH_UID !== 'undefined' && CURRENT_GROWTH_UID && CURRENT_GROWTH_UID !== 'all'){
       targetAccts = targetAccts.filter(a => a.uid === CURRENT_GROWTH_UID);
     }
@@ -24630,8 +24662,6 @@ function panelNeedsLogin(){
 function panelSessionLost(){
   if(window.stopUsageNotice) window.stopUsageNotice();
   if(window.clearUsageBoard) window.clearUsageBoard();
-  const upgrade = document.getElementById('usageUpgrade');
-  if(upgrade && upgrade.hasAttribute('open')) upgrade.close();
   if(window.closeQuickTools) window.closeQuickTools();
   if(window.clearLiveUsage) window.clearLiveUsage();
   if(window.clearPulse) window.clearPulse();
@@ -24641,7 +24671,6 @@ function panelSessionLost(){
   // server-side, which is how a stale tab ends up filling the log.
   PANEL_READY = false;
   window.gatewayWizard?.reset();
-  window.goCoreNotice?.reset();
   PANEL_TIMERS.forEach(t => clearInterval(t));
   PANEL_TIMERS = [];
   if(typeof stopLogPolling === 'function') stopLogPolling();
@@ -24723,7 +24752,6 @@ async function panelLogout(){
   try { await postJSON('/panel/logout', {}); } catch(e) {}
   PANEL_READY = false;
   window.gatewayWizard?.reset();
-  window.goCoreNotice?.reset();
   PANEL_TIMERS.forEach(t => clearInterval(t));
   PANEL_TIMERS = [];
   panelClearToken();
@@ -26391,11 +26419,7 @@ async function loadSettings(showToast, opts){
     creditAutoSyncEnabled = data.credit_auto_sync === true;
     if(scheduleRevision === chatSchedule.revision) chatSchedule.load(data.chat_concurrency);
     loadWorkerControls(data.python_workers);
-    const wizardReady = PANEL_READY && window.gatewayWizard?.configure(data.gateway_wizard === true, !!opts?.deferSecondary);
-    if(data.gateway_wizard !== true && opts && opts.deferSecondary && data.usage_upgrade_bytes > 0 && PANEL_READY){
-      offerUsageUpgrade(data.usage_upgrade_bytes);
-    }
-    if(PANEL_READY) window.goCoreNotice?.schedule(data, wizardReady);
+    if(PANEL_READY) window.gatewayWizard?.configure(data, !!opts?.deferSecondary);
     applyOutboundTlsStatus(data.outbound_tls);
     const pwdState = document.getElementById('setPwdState');
     if(pwdState){
@@ -29093,44 +29117,6 @@ function fillCapInputMB(id, bytes){
   if(!el) return;
   el.value = (bytes === null || bytes === undefined || bytes === '' || bytes <= 0)
     ? '' : String(Math.max(1, Math.round(bytes / 1048576)));
-}
-function offerUsageUpgrade(bytes){
-  const dialog = document.getElementById('usageUpgrade');
-  if(!dialog || dialog.open || typeof dialog.showModal !== 'function') return;
-  document.getElementById('usageUpgradeSize').textContent = usageIndexBytes(bytes);
-  document.getElementById('usageUpgradeMsg').textContent = '';
-  dialog.oncancel = event => {
-    if(dialog.getAttribute('aria-busy') === 'true') event.preventDefault();
-  };
-  dialog.showModal();
-}
-
-async function decideUsageUpgrade(enable){
-  const dialog = document.getElementById('usageUpgrade');
-  if(!PANEL_READY || !dialog.open || dialog.getAttribute('aria-busy') === 'true') return;
-  const msg = document.getElementById('usageUpgradeMsg');
-  const controls = dialog.querySelectorAll('button');
-  dialog.setAttribute('aria-busy','true');
-  controls.forEach(btn => { btn.disabled = true; });
-  msg.textContent = '正在保存选择…';
-  try {
-    const result = await postJSON('/settings/save', {usage_db_upgrade:enable});
-    if(!dialog.open || !PANEL_READY) return;
-    if(typeof result.usage_db_enabled !== 'boolean' || !result.usage_db) throw new Error();
-    const active = result.usage_db_enabled;
-    document.getElementById('usageDbEnabled').checked = active;
-    showUsageIndex(result.usage_db, active, enable && active);
-    dialog.close();
-    if(active !== enable) toast('其他页面已保存选择，已更新当前状态。', 'ok');
-    else if(!active) toast('已保留 JSONL，今后不再提示。', 'ok');
-    else if(result.usage_db.state === 'off') toast('已保存，请重启服务', 'ok');
-
-  } catch(e) {
-    msg.textContent = '未能保存选择，请重试。';
-  } finally {
-    dialog.removeAttribute('aria-busy');
-    controls.forEach(btn => { btn.disabled = false; });
-  }
 }
 
 function usageIndexBytes(bytes){

@@ -215,6 +215,55 @@ const runAll = factory(document, toast, doIntlCheckin, doDailyChatPending,
       'checkin:uid-a', 'cat:uid-a', 'streak:uid-a', 'night:uid-a'
     ]), JSON.stringify(calls));
 
+  /* ---- 签到状态卡片：排除企业号、静态 API Key 与封禁账号 --------------- */
+  const taStart = script.indexOf('function taskActive(a)');
+  const taEnd = script.indexOf('\n/* ── 自动化页的账号选择器', taStart);
+  assert.ok(taStart >= 0 && taEnd > taStart, '找不到 taskActive，测试需要更新');
+  const cardActStart = script.indexOf('function todayStamp()');
+  const cardActEnd = script.indexOf('\nfunction activityStatusChip(', cardActStart);
+  assert.ok(cardActStart >= 0 && cardActEnd > cardActStart, '找不到 activityStatusOf，测试需要更新');
+  const cardsStart = script.indexOf('function updateTaskPageCheckinCards()');
+  const cardsEnd = script.indexOf('\n// 面板拼查询串', cardsStart);
+  assert.ok(cardsStart >= 0 && cardsEnd > cardsStart, '找不到 updateTaskPageCheckinCards，测试需要更新');
+
+  const cardEls = {
+    intlTodayCheckinState: {innerHTML: '', textContent: '', title: ''},
+    cardIntlTodayCheckin: {title: ''},
+    intlTodayActiveState: {innerHTML: '', textContent: '', title: ''},
+    cardIntlTodayActive: {title: ''},
+    cnTodayCheckinState: {innerHTML: '', textContent: ''},
+  };
+  const d = new Date();
+  const today = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0')
+    + '-' + String(d.getDate()).padStart(2, '0');
+  const cardWin = {
+    ACCOUNTS: [
+      {uid: 'intl-personal', realm: 'intl', tasksEnabled: true, lastCheckin: today + ' 09:00:00'},
+      {uid: 'intl-ent', realm: 'intl', tasksEnabled: true, enterpriseId: 'ent-1'},
+      {uid: 'intl-key', realm: 'intl', tasksEnabled: true, apiKey: true},
+      {uid: 'intl-ban', realm: 'intl', tasksEnabled: true, accountBanned: true},
+      {uid: 'cn-personal', realm: 'cn', tasksEnabled: true, lastCheckin: today + ' 09:00:00'},
+      {uid: 'cn-ent', realm: 'cn', tasksEnabled: true, enterpriseId: 'ent-cn'},
+    ],
+  };
+  const cardDoc = {getElementById: id => cardEls[id] || null};
+  const updateCards = new Function(
+    'window', 'document', 'ACTIVITY_TODAY', 'pendingDailyChatTip', 'renderDailyChatPanel',
+    script.slice(taStart, taEnd) + '\n' +
+    script.slice(cardActStart, cardActEnd) + '\n' +
+    script.slice(cardsStart, cardsEnd) + '\nreturn updateTaskPageCheckinCards;'
+  )(cardWin, cardDoc, {byUidTask: {}}, p => '未打卡：' + p.length, () => {});
+  updateCards();
+  check('国际版今日签到卡片排除企业号/API Key/封禁号',
+    cardEls.intlTodayCheckinState.innerHTML.includes('今日已签 (1/1)'),
+    cardEls.intlTodayCheckinState.innerHTML);
+  check('国际版今日活跃卡片排除封禁号',
+    cardEls.intlTodayActiveState.innerHTML.includes('今日未打卡 (0/3)'),
+    cardEls.intlTodayActiveState.innerHTML);
+  check('国内版今日签到卡片排除企业号',
+    cardEls.cnTodayCheckinState.innerHTML.includes('今日已领 (1/1)'),
+    cardEls.cnTodayCheckinState.innerHTML);
+
   console.log('task page section assertions passed (' + checks + ' checks)');
 })().catch(e => {
   console.error(e && e.stack || e);

@@ -263,6 +263,18 @@ class Workers(unittest.TestCase):
             with self.assertRaises(ValueError):
                 wb_settings.set_python_workers(None, bad)
 
+    def test_credit_days_skips_zero_tokens(self):
+        days = [("2026-01-01", [("zero-tok", 0, 10.0, 1), ("ok-tok", 100, 2.0, 1)])]
+        res = workers.credit_days(days)
+        self.assertEqual(len(res), 1)
+        self.assertEqual(res[0][0], "ok-tok")
+        self.assertEqual(res[0][1]["credits_per_100m_tokens"], 2_000_000.0)
+
+    def test_child_only_failure_increments_slot_errors(self):
+        before = sum(s.errors for s in workers._slots)
+        self.assertEqual(workers.task("unknown_op_for_test", lambda x: x + 1, 41), 42)
+        self.assertEqual(sum(s.errors for s in workers._slots), before + 1)
+
 
 if __name__ == "__main__":
     unittest.main()
