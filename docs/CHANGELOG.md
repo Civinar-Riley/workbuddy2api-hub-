@@ -1,4 +1,4 @@
-## 未发布
+## v2.7.6
 
 - `#160` Go 自治网关小浣熊出口对齐官方桌面端 `v1.3.2`、携带 `X-Client-Device-ID`、补齐系统提示词与工具描述指纹清洗并跳过 session sticky 改为多号均匀轮询；Python 侧 `wb_raccoon.py` 同步对齐至 `v1.3.2`。
 - `#158` 新增 `realtime_credit_deduct` 实时积分扣减开关（默认开启）与 `apply_credit_to_account()` 幂等扣减入口；补齐流式 SSE 同帧/跨帧 `credit` 防覆盖与 `math.isfinite` 校验。
