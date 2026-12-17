@@ -7,6 +7,8 @@
 >
 > **Official Telegram Group**: [https://t.me/wb2apihub](https://t.me/wb2apihub)
 >
+> **Sponsorship**: Sponsorships to support ongoing development are warmly welcome — contact [ardeyouxipianyi@gmail.com](mailto:ardeyouxipianyi@gmail.com) or reach out via the official Telegram group [https://t.me/wb2apihub](https://t.me/wb2apihub).
+>
 > **Credential Security**: This gateway runs locally and only reads credentials you import from your local account directory (`data/accounts/` in source checkouts or `accounts/` in portable/Docker packages). It contains no third-party upload or hidden collection logic. If your instance was ever exposed to the public internet, shut down public access immediately and revoke all OAuth/device authorizations upstream.
 
 > [!WARNING]
