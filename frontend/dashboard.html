@@ -15022,6 +15022,21 @@ html[data-ui="next"] #codeartsAccountsSection #chooseCodeartsCols.is-custom{
   </div>
 </div>
 
+<div class="modal-mask" id="agentsOfflineModal" onclick="if(event.target===this) closeAgentsOfflineModal()">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="agentsOfflineModalTitle" style="width:min(400px,92vw)">
+    <div class="modal-hd">
+      <h2 id="agentsOfflineModalTitle">智能体</h2>
+      <button type="button" class="modal-x" onclick="closeAgentsOfflineModal()" aria-label="关闭">×</button>
+    </div>
+    <div class="modal-bd" style="padding:18px 20px;font-size:14px;line-height:1.6">
+      此功能暂时下线
+    </div>
+    <div class="modal-ft">
+      <button type="button" class="primary" onclick="closeAgentsOfflineModal()">知道了</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal-mask" id="activityHistoryModal" onclick="if(event.target===this) closeActivityHistory()">
   <div class="modal" role="dialog" aria-modal="true" style="width:min(920px,96vw);max-height:92vh;display:flex;flex-direction:column">
     <div class="modal-hd">
@@ -31610,9 +31625,35 @@ async function loadAgentsAvailability(){
   } catch(e){}
 }
 
+function openAgentsOfflineModal(){
+  const mask = document.getElementById('agentsOfflineModal');
+  if(!mask) return;
+  mask.classList.add('show');
+  mask.style.display = 'flex';
+}
+function closeAgentsOfflineModal(){
+  const mask = document.getElementById('agentsOfflineModal');
+  if(!mask) return;
+  mask.classList.remove('show');
+  mask.style.display = 'none';
+}
+window.openAgentsOfflineModal = openAgentsOfflineModal;
+window.closeAgentsOfflineModal = closeAgentsOfflineModal;
+document.addEventListener('keydown', function(e){
+  if(e && e.key === 'Escape'){
+    const mask = document.getElementById('agentsOfflineModal');
+    if(mask && (mask.classList.contains('show') || mask.style.display === 'flex')){
+      closeAgentsOfflineModal();
+    }
+  }
+});
+
 function switchMainTab(tab){
-  // 入口被撤掉后（?tab=agents 的书签、上次停留的页签）退回网关页
-  if(tab === 'agents' && !AGENTS_AVAILABLE) tab = 'gateway';
+  if(tab === 'agents'){
+    if(typeof openAgentsOfflineModal === 'function') openAgentsOfflineModal();
+    if(currentMainTab && currentMainTab !== 'agents') return;
+    tab = window.__NEXT_UI__ ? 'overview' : 'gateway';
+  }
   // 被「顶部页签显示」收起来的页面同理：书签与上次停留的页签都不能把内容调出来，
   // 否则页面容器带着 hidden 被点亮，屏幕上一片空白。
   if(pageHidden(tab)) tab = firstVisiblePage();
@@ -36116,17 +36157,10 @@ if (typeof SORT_DENY_TABLES !== 'undefined' && SORT_DENY_TABLES && SORT_DENY_TAB
         racBtn.style.display = racVisible ? '' : 'none';
       }
     });
-    var agentsOff = false;
-    try { agentsOff = (typeof AGENTS_AVAILABLE !== 'undefined' && !AGENTS_AVAILABLE); } catch(e){}
     Array.prototype.forEach.call(document.querySelectorAll('[data-next-tab="agents"]'), function(el){
-      el.classList.toggle('next-disabled', agentsOff);
-      if(agentsOff){
-        el.setAttribute('title', '智能体配置只在网关本机、用 127.0.0.1 打开面板时可用');
-        el.setAttribute('data-disabled', '1');
-      } else {
-        el.removeAttribute('title');
-        el.removeAttribute('data-disabled');
-      }
+      el.classList.remove('next-disabled');
+      el.removeAttribute('title');
+      el.removeAttribute('data-disabled');
     });
     if(tab === 'settings'){ nextHideConflictingSettings(); nextSettingsApplySaved(); }
     nextHideLegacyHeaders();
@@ -36135,14 +36169,10 @@ if (typeof SORT_DENY_TABLES !== 'undefined' && SORT_DENY_TABLES && SORT_DENY_TAB
   }
 
   function nextGo(tab){
-    var agentsOff = false;
-    try { agentsOff = (typeof AGENTS_AVAILABLE !== 'undefined' && !AGENTS_AVAILABLE); } catch(e){}
-    if(tab === 'agents' && agentsOff){
+    if(tab === 'agents'){
       nextOpenMore(false);
       nextOpenSidebar(false);
-      if(typeof toast === 'function'){
-        toast('智能体配置只在网关本机、用 127.0.0.1 打开面板时可用；当前是远程或容器访问。', 'warn');
-      }
+      if(typeof openAgentsOfflineModal === 'function') openAgentsOfflineModal();
       return;
     }
     if(tab === 'accounts' && typeof applyAccountsTabLayout === 'function'){
