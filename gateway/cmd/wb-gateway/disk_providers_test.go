@@ -451,8 +451,8 @@ func TestRaccoonClientAlignAndSanitize(t *testing.T) {
 	if !ok {
 		t.Fatal("expected valid raccoon account")
 	}
-	if acct.Headers["X-Client-Device-ID"] != "57710567-a5a5-4e92-8f64-2b89cb45d74b" {
-		t.Fatalf("X-Client-Device-ID=%q", acct.Headers["X-Client-Device-ID"])
+	if v := acct.Headers["X-Client-Device-ID"]; v != "" {
+		t.Fatalf("chat account headers leaked control-plane X-Client-Device-ID=%q", v)
 	}
 	if acct.Headers["x-client-version"] != "v1.3.2" {
 		t.Fatalf("x-client-version=%q", acct.Headers["x-client-version"])
