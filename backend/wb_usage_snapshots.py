@@ -89,6 +89,7 @@ def initialize(runtime):
     app._pricing_timeline_lock = threading.Lock()
     app._pricing_inputs_memo = collections.OrderedDict()
     app._snap_inflight = {}
+    app._SNAP_STALE_WAIT = 2.0
     app._realm_disk_cache = {"key": None, "map": None}
     app._realm_disk_lock = threading.Lock()
     app._usage_scan_local = threading.local()
@@ -188,19 +189,25 @@ def usage_snapshot(realm=None, ttl=None, range=None, since=None, until=None):
     now = time.time()
     waiter = None
     owner_ev = None
+    stale_ev = None
+    stale_data = None
+    stale_wait = 0.0
     with app._snap_lock:
         hit = app._snap_cache.get(key)
         if hit is not None and ttl > 0:
             if (now - hit[0]) < ttl:
                 return hit[1]
             # Stale cache exists and caller allows TTL caching: kick off one
-            # background refresh (if not already running) and return stale data.
-            if key not in app._snap_inflight:
-                owner_ev = threading.Event()
-                app._snap_inflight[key] = owner_ev
+            # background refresh (if not already running) and wait briefly so
+            # fast refreshes return fresh data + updated ETag while slow scans
+            # still fail open with stale data instead of stalling HTTP threads.
+            stale_ev = app._snap_inflight.get(key)
+            if stale_ev is None:
+                stale_ev = threading.Event()
+                app._snap_inflight[key] = stale_ev
                 t = threading.Thread(
                     target=_refresh_usage_snapshot_entry,
-                    args=(r, lo, hi, stats, key, owner_ev),
+                    args=(r, lo, hi, stats, key, stale_ev),
                     name="usage-snap-refresh",
                     daemon=True,
                 )
@@ -208,12 +215,22 @@ def usage_snapshot(realm=None, ttl=None, range=None, since=None, until=None):
                     t.start()
                 except Exception:
                     app._snap_inflight.pop(key, None)
-                    owner_ev.set()
-            return hit[1]
-        waiter = app._snap_inflight.get(key)
-        if waiter is None:
-            owner_ev = threading.Event()
-            app._snap_inflight[key] = owner_ev
+                    stale_ev.set()
+            stale_data = hit[1]
+            stale_wait = float(getattr(app, "_SNAP_STALE_WAIT", 2.0) or 0.0)
+        else:
+            waiter = app._snap_inflight.get(key)
+            if waiter is None:
+                owner_ev = threading.Event()
+                app._snap_inflight[key] = owner_ev
+    if stale_ev is not None:
+        if stale_wait > 0:
+            stale_ev.wait(timeout=stale_wait)
+        with app._snap_lock:
+            fresh = app._snap_cache.get(key)
+            if fresh is not None:
+                return fresh[1]
+        return stale_data
     while waiter is not None:
         waiter.wait()
         with app._snap_lock:

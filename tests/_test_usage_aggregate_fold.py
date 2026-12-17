@@ -857,6 +857,7 @@ class DigestAndSnapshotSingleFlightTests(unittest.TestCase):
         P._snap_cache.clear()
         calls = {"n": 0}
         gate = threading.Event()
+        gate2 = threading.Event()
         entered = threading.Event()
 
         def slow_uncached(*_args, **_kwargs):
@@ -864,35 +865,45 @@ class DigestAndSnapshotSingleFlightTests(unittest.TestCase):
             if calls["n"] == 1:
                 entered.set()
                 gate.wait(timeout=5.0)
+            elif calls["n"] == 2:
+                gate2.wait(timeout=5.0)
             return {"requests": calls["n"]}
 
-        with patch.object(P, "_usage_snapshot_uncached", side_effect=slow_uncached):
-            results = []
+        old_wait = getattr(P, "_SNAP_STALE_WAIT", 2.0)
+        P._SNAP_STALE_WAIT = 0.05
+        try:
+            with patch.object(P, "_usage_snapshot_uncached", side_effect=slow_uncached):
+                results = []
 
-            def worker():
-                results.append(P.usage_snapshot(realm="all", ttl=60))
+                def worker():
+                    results.append(P.usage_snapshot(realm="all", ttl=60))
 
-            t1 = threading.Thread(target=worker)
-            t1.start()
-            self.assertTrue(entered.wait(timeout=2.0))
-            t2 = threading.Thread(target=worker)
-            t2.start()
-            time.sleep(0.05)
-            gate.set()
-            t1.join(timeout=2.0)
-            t2.join(timeout=2.0)
-            self.assertEqual(calls["n"], 1)
-            self.assertEqual(len(results), 2)
-            # Mark entry stale and request with ttl=1: returns stale immediately while refreshing async
-            with P._snap_lock:
-                for k in list(P._snap_cache.keys()):
-                    P._snap_cache[k] = (time.time() - 10, {"requests": 1})
-            stale = P.usage_snapshot(realm="all", ttl=1)
-            self.assertEqual(stale["requests"], 1)
-            deadline = time.monotonic() + 2.0
-            while calls["n"] < 2 and time.monotonic() < deadline:
-                time.sleep(0.02)
-            self.assertEqual(calls["n"], 2)
+                t1 = threading.Thread(target=worker)
+                t1.start()
+                self.assertTrue(entered.wait(timeout=2.0))
+                t2 = threading.Thread(target=worker)
+                t2.start()
+                time.sleep(0.05)
+                gate.set()
+                t1.join(timeout=2.0)
+                t2.join(timeout=2.0)
+                self.assertEqual(calls["n"], 1)
+                self.assertEqual(len(results), 2)
+                # Mark entry stale and request with ttl=1 while call #2 is blocked:
+                # returns stale immediately after _SNAP_STALE_WAIT while refreshing in background
+                with P._snap_lock:
+                    for k in list(P._snap_cache.keys()):
+                        P._snap_cache[k] = (time.time() - 10, {"requests": 1})
+                stale = P.usage_snapshot(realm="all", ttl=1)
+                self.assertEqual(stale["requests"], 1)
+                gate2.set()
+                deadline = time.monotonic() + 2.0
+                while P._snap_inflight and time.monotonic() < deadline:
+                    time.sleep(0.02)
+                self.assertEqual(calls["n"], 2)
+                self.assertEqual(P.usage_snapshot(realm="all", ttl=60)["requests"], 2)
+        finally:
+            P._SNAP_STALE_WAIT = old_wait
 
 
 if __name__ == "__main__":
