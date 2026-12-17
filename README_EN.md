@@ -3,6 +3,8 @@
 [简体中文](README.md) | **English**
 
 > [!IMPORTANT]
+> **Project Note**: This repository is the official continuation actively developed and maintained by the original author of `ardeyouxipianyi/workbuddy2api-hub`.
+>
 > **Official Telegram Group**: [https://t.me/wb2apihub](https://t.me/wb2apihub)
 >
 > **Credential Security**: This gateway runs locally and only reads credentials you import from your local account directory (`data/accounts/` in source checkouts or `accounts/` in portable/Docker packages). It contains no third-party upload or hidden collection logic. If your instance was ever exposed to the public internet, shut down public access immediately and revoke all OAuth/device authorizations upstream.
@@ -87,7 +89,7 @@ python -X utf8 backend/wb_proxy.py --port 8788
 
 ---
 
-## 2. Dual Engines, Smart Scheduling & Rollback
+## 2. Dual Engines & Rollback
 
 Both engines are maintained in this repository and can be switched anytime in **Settings -> Gateway Engine** (sharing the same accounts, configuration, and SQLite ledger):
 
@@ -96,25 +98,7 @@ Both engines are maintained in this repository and can be switched anytime in **
 | **Python Classic (`Stable · Recommended`)** | Default on fresh installs; best compatibility & stability | Supports JSONL & SQLite; adaptive multi-process workers and cooperative SQLite group commit |
 | **Go Native (`High performance`)** | Lower memory, higher concurrency | Requires SQLite (automatic backup & verified conversion in wizard); may still have minor bugs compared to Python, switch back anytime |
 
-### 2.1 Python Classic Smart Scheduling
-
-Configured in **Settings -> Concurrency & Scheduling -> Python Run Mode** (takes effect on restart; defaults to **Auto** on fresh installs without changing the active engine):
-
-| Mode | Compute Workers | Credit Sync & Account Refresh |
-| --- | --- | --- |
-| **Auto (Recommended)** | Starts at `0`, scales up on sustained compute queuing (max `8`), reclaims idle workers | Resource-scaled concurrency, up to `4` |
-| **Eco** | Always `0` | Serial, ideal for low-memory hosts |
-| **Performance** | Pre-warmed based on CPU/RAM (max `4`) | Resource-scaled concurrency, up to `4` |
-| **Custom** | Choose `0 / 2 / 4 / 8` | Set `1–4` independently |
-
-The main process handles HTTP routing, streaming, and cooperative SQLite group commits while workers offload heavy message normalization, large payload parsing, and token estimation. Workers default to a `256 MiB` RSS recycle threshold (`WB_WORKER_RSS_MB`), and lightweight liveness is exposed at `/health/live`.
-
-### 2.2 Active Account Balance Auto-Refresh
-
-- Set `WB_CREDIT_AUTO_SYNC=1` and restart to enable debounced post-request balance refreshes (off by default; cooldowns are at least 60s per account, 90s for Raccoon).
-- Because CodeArts and Raccoon omit per-request deduction details, recent usage entries marked with `≈` are pro-rated estimates derived from balance deltas; refer to upstream billing if accounts are shared externally.
-
-### 2.3 Engine Switching & Rollback (v2.6.1 / v2.4.1)
+### Engine Switching & Rollback (v2.6.1 / v2.4.1)
 
 - **Option 1: Stay on current version, switch to Python (Recommended)**: Switch to Python in **Settings -> Gateway Engine** and restart when prompted (Go -> Python drains active requests cleanly while keeping the same SQLite ledger). If the panel is unreachable, set `WB_GATEWAY_ENGINE=python` and restart (or recreate the container); remove the env var later to restore UI switching.
 - **Option 2: Stop & back up first, then downgrade**: Stop the gateway and back up your full data directory (or export a full ZIP under **Settings -> System & Maintenance -> Backup & Restore**), then choose the target release matching your ledger:
