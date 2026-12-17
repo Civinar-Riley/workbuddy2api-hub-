@@ -27,7 +27,7 @@
 - **4 Native Exits & Multi-Protocol API**: Unifies WorkBuddy (International & China), Huawei Cloud CodeArts, and SenseTime Raccoon behind standard OpenAI Chat / Responses (plus optional Anthropic Messages) endpoints for Codex, Claude Code, NextChat, and more.
 - **Ready-to-Run & Multi-Platform**: Supports Windows portable builds, one-line Docker / NAS (Synology / fnOS / UGREEN) installs, and source runs, with switchable Python and Go engines built in.
 - **Multi-Account Pool & Egress Isolation**: Browser OAuth import, per-account HTTP/SOCKS5 proxy slots, device fingerprint isolation, quota rotation, and automatic failover.
-- **Automated Perks & Check-ins**: Built-in CN growth tasks and campaigns, Intl daily activity and check-in, and CodeArts auto check-in; tasks requiring real human action are reminded rather than faked.
+- **Automated Perks & Check-ins**: Built-in CN growth tasks and campaigns, Intl daily check-in, and CodeArts auto check-in; tasks requiring real human action are reminded rather than faked.
 - **Web Dashboard & Key Guardrails**: Live request/usage analytics, scoped API keys (exit/model/account allowlists), and quota/concurrency limits.
 - **One-Click Workspace Launch**: On Windows, `start-workbuddy-all.bat` probes with `--probe-only` first and starts the gateway only when no healthy instance is listening.
 

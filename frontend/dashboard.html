@@ -11716,12 +11716,7 @@ footer .log-path summary{cursor:pointer;color:var(--accent)}
     <!-- 打卡按钮与「添加」同排：手机端靠右显示，不再单独占一行。 -->
     <div class="tb-group tb-checkin">
     <button class="sec" id="btnCheckin" onclick="doCheckin(this)" style="display:none">Buddy 加油站签到</button>
-    <button class="sec" id="btnDailyChat" onclick="doDailyChat(this)" style="display:none">每日活跃打卡 (国际版)</button>
-    <!-- 网页通道打卡按钮不再上屏（2026-10-10 起）：网页通道那一步已经由设置里的
-         「国际版每日活跃打卡」自动带在「每日活跃打卡」里，手动补跑走
-         /accounts/daily-chat-web 即可。要放回面板：去掉下面的 display:none，
-         并在 updateUI() 里恢复它按视图显隐。 -->
-    <button class="sec" id="btnDailyChatWeb" onclick="doDailyChatWeb(this)" style="display:none">网页通道打卡 (国际版)</button>
+    <button class="sec" id="btnIntlCheckin" onclick="doIntlCheckin(this)" style="display:none">国际版每日签到</button>
     </div>
     <div class="tb-group">
     <!-- 桌面客户端自 2026-09-24 起把 token 改成加密存储（$wbEncrypted 信封）。
@@ -11793,16 +11788,16 @@ footer .log-path summary{cursor:pointer;color:var(--accent)}
   <div class="tw-page-head">
     <div>
       <h2 class="tw-page-title">任务与福利</h2>
-      <div class="tw-page-desc">每日活跃打卡、Buddy 加油站、成长任务与签到活跃记录。</div>
+      <div class="tw-page-desc">国际版每日签到、Buddy 加油站、成长任务与签到记录。</div>
     </div>
   </div>
-  <!-- 每日任务：国际版每日活跃、每日签到与国内版每日福利放在同一块，但每个动作仍有独立
+  <!-- 每日任务：国际版每日签到与国内版每日福利放在同一块，但每个动作仍有独立
        入口；一键执行每日任务只是把它们串起来，不改变单项语义。 -->
   <section id="sectionDailyTasks" style="margin-bottom:24px">
     <div class="tw-section-head">
       <div class="tw-section-lead">
         <h2 class="tw-section-title">每日任务</h2>
-        <div class="tw-help-tight">国际版每日活跃、每日签到与国内版每日福利；按天刷新，可单项执行，也可一键跑完。</div>
+        <div class="tw-help-tight">国际版每日签到与国内版每日福利；按天刷新，可单项执行，也可一键跑完。</div>
         <p class="layout-muted daily-target"><span>一键执行范围：国际版未完成账号 · 国内版</span> <strong id="dailyTaskTarget">全部国内账号 (批量)</strong></p>
       </div>
       <div class="tw-actions-tight">
@@ -11831,45 +11826,6 @@ footer .log-path summary{cursor:pointer;color:var(--accent)}
           <div class="k">今日签到状态</div>
           <div class="v" id="intlTodayCheckinState" style="font-size:20px">-</div>
         </div>
-      </div>
-    </div>
-
-    <div class="tw-separator tw-mt-4">
-      <div class="tw-section-head">
-        <div>
-          <h3 class="tw-subtitle">国际版每日活跃</h3>
-          <div class="tw-help">每日轻量会话与网页通道打卡，触发官方发放每日活跃 Bonus Pack (+30/+50 积分)</div>
-        </div>
-        <div class="tw-inline-actions">
-          <button class="primary" id="btnPageDailyChat" onclick="doDailyChat(this)">一键国际版活跃打卡</button>
-          <!-- 只补跑今天还没有活跃打卡记录的国际版账号，名单与下方状态卡片同源。 -->
-          <button class="primary" id="btnPageDailyChatPending" onclick="doDailyChatPending(this)">未活跃打卡一键打卡</button>
-        </div>
-      </div>
-      <div class="tw-muted-block tw-mb-3">
-        <label class="tw-check-row">
-          <input id="taskDailyChatPreferFlash" type="checkbox" checked onchange="saveDailyChatPreferFlash(this)" class="tw-check">
-          <strong>优先 DeepSeek Flash，失败切免费模型</strong>
-          <em id="taskDailyChatPreferFlashState" class="tw-inline-note"></em>
-        </label>
-        <div class="tw-help">
-          开启时先试 deepseek-v4.1-flash，失败后按当前渠道目录顺序切换免费模型；关闭时直接使用免费模型。手工指定的候选序列不受此开关影响。
-        </div>
-      </div>
-      <div class="cards tw-task-cards">
-        <div class="card accent2" id="cardIntlTodayActive">
-          <div class="k">今日活跃打卡状态</div>
-          <div class="v" id="intlTodayActiveState" style="font-size:20px">-</div>
-        </div>
-        <div class="card warn">
-          <div class="k">累计活跃奖励积分</div>
-          <div class="v" id="intlTotalGranted" style="color:var(--warn)">-</div>
-        </div>
-      </div>
-      <div id="intlDailyChatPanel" class="tw-detail-block">
-        <div id="intlDailyChatSlots" class="tw-muted-text">今日时段：-</div>
-        <div id="intlDailyChatLive" class="tw-muted-text"></div>
-        <div id="intlDailyChatPending" class="tw-mt-1.5"></div>
       </div>
     </div>
 
@@ -13468,154 +13424,6 @@ footer .log-path summary{cursor:pointer;color:var(--accent)}
               启用桌面 chat 兼容头
             </label>
             <button onclick="saveDesktopChatCompat(this)">保存</button>
-          </div>
-        </div>
-      </section>
-
-      <section data-cat="tasks" data-settings-group="system">
-        <div class="tw-section-head">
-          <div>
-            <h2 class="tw-section-title">国际版每日活跃打卡 <em id="setDailyChatWebState"></em></h2>
-            <div class="tw-help">
-              一次打卡 = 一个预算 + 一个候选模型序列：按顺序换模型重试，预算用完必给结论。
-            </div>
-          </div>
-          <div class="tw-form-actions">
-            <label class="tw-check-row" title="关闭后调度器不再自动打卡（定时、启动补跑、立即巡检保活都跳过）；账号上的手动打卡不受影响">
-              <input id="setDailyActivity" type="checkbox" class="tw-check" checked>
-              定时自动打卡
-              <em id="setDailyActivityState" class="tw-inline-note"></em>
-            </label>
-            <label class="tw-check-row">
-              <input id="setDailyChatWeb" type="checkbox" class="tw-check">
-              走网页通道
-            </label>
-            <label class="tw-check-row">
-              <input id="setDailyChatActivityFallback" type="checkbox" class="tw-check">
-              证书失败改走活跃上报
-              <em id="setDailyChatActivityFallbackState" class="tw-inline-note"></em>
-            </label>
-          </div>
-        </div>
-
-        <div class="tw-separator">
-          <div class="tw-form-actions">
-            <strong class="tw-settings-text">① 时段</strong>
-            <span id="setDailyChatTimesState" class="tw-inline-note"></span>
-            <input id="setDailyChatTimeInput" type="time" class="tw-control tw-control-compact">
-            <button class="sec mini" onclick="addDailyChatTime()">添加时间</button>
-            <button class="sec mini" onclick="resetDailyChatTimes()">恢复随机</button>
-          </div>
-          <div id="setDailyChatTimesList" class="tw-form-actions tw-mt-1.5"></div>
-          <div class="tw-help tw-mt-1.5">
-            留空 = 每天随机两个时间、间隔 12 小时（分钟避开整点，绕开上游 14220 的批处理窗口）。今日生效：
-            <span id="setDailyChatEffective" style="color:var(--accent2)">-</span>
-          </div>
-        </div>
-
-        <div class="tw-separator tw-mt-2.5">
-          <div class="tw-form-actions">
-            <strong class="tw-settings-text">② 候选模型</strong>
-            <span id="setDailyChatModelsState" class="tw-inline-note"></span>
-            <button class="sec mini" onclick="toggleDailyChatModelPicker()">选择模型</button>
-            <button class="sec mini" onclick="resetDailyChatModels()">恢复自动</button>
-          </div>
-          <div id="setDailyChatModelList" class="tw-settings-stack-tight tw-mt-1.5"></div>
-          <div id="setDailyChatModelPicker" class="tw-settings-picker" style="display:none">
-            <div class="tw-form-actions tw-mb-1.5">
-              <input id="setDailyChatModelSearch" placeholder="搜索模型" oninput="filterDailyChatModelPicker()" class="tw-control tw-control-compact tw-field">
-              <button class="sec mini" onclick="setDailyChatModelAll(true)">全选</button>
-              <button class="sec mini" onclick="setDailyChatModelAll(false)">全不选</button>
-            </div>
-            <div id="setDailyChatModelPickList" class="tw-settings-picker-list"></div>
-          </div>
-          <div class="tw-help tw-mt-1.5">
-            按顺序试：第一个是首选，失败换下一个；留空 = 自动（按任务页「优先 DeepSeek Flash」设置决定是否先试 Flash，再使用当前渠道免费模型）。
-            建会话失败（14220）与模型无关，多加候选只是多打几次。
-          </div>
-        </div>
-
-        <div class="tw-separator tw-mt-2.5">
-          <div class="tw-form-actions">
-            <strong class="tw-settings-text">③ 预算</strong>
-            <label class="tw-check-row">
-              单账号
-              <input id="setDailyChatBudget" type="number" min="0" step="30" class="tw-control-compact tw-input-90">
-              秒
-            </label>
-            <label class="tw-check-row">
-              单轮最长
-              <input id="setDailyChatTurnTimeout" type="number" min="30" step="10" class="tw-control-compact tw-input-90">
-              秒
-            </label>
-            <label class="tw-check-row">
-              并发
-              <input id="setDailyChatWebConcurrency" type="number" min="1" step="1" class="tw-control-compact tw-input-70">
-              个账号
-            </label>
-            <label class="tw-check-row">
-              建会话退避
-              <input id="setDailyChatWebRetryBackoff" type="number" min="0" step="1" class="tw-control-compact tw-input-70">
-              秒
-            </label>
-          </div>
-          <div class="tw-help tw-mt-1.5">
-            每轮最多等「单轮最长」与「剩余预算」里较小的那个，建会话退避也从预算里扣：预算用完这一轮必出结论（成功 / 失败 / 超时）。
-            单账号填 0 = 不限制。
-          </div>
-          <div class="tw-form-actions tw-mt-2.5">
-            <label class="switch">
-              <input id="setDailyChatStartupCatchup" type="checkbox">
-              <span class="switch-track"></span>
-              <span>启动补跑</span>
-            </label>
-            <span id="setDailyChatStartupCatchupState" class="tw-inline-note"></span>
-          </div>
-          <div class="tw-help tw-mt-1.5">
-            进程重启后如果当天还有账号没活跃，立刻补跑一次；旧行为是等到下一个时段，最多再等 12 小时。
-          </div>
-          <div class="tw-form-actions tw-mt-2.5">
-            <label class="switch">
-              <input id="setDailyChatRandomPrompt" type="checkbox" onchange="saveDailyChatRandomPrompt()">
-              <span class="switch-track"></span>
-              <span>随机提示词</span>
-            </label>
-            <span id="setDailyChatRandomPromptState" class="tw-inline-note"></span>
-            <button class="sec mini" onclick="openPromptPicker()">选择提示词</button>
-          </div>
-          <div class="tw-help tw-mt-1.5">
-            开启后每次网页活跃从勾选的提示词里随机抽一条；一条都不勾时使用全部内置 300 条。关闭时仍旧只发 Hi。
-          </div>
-        </div>
-
-        <div class="tw-form-actions tw-mt-3">
-          <button class="primary" onclick="saveDailyChatModule(this)">保存本模块</button>
-          <button class="sec" onclick="resetDailyChatModule(this)">恢复推荐值</button>
-          <span id="setDailyChatSaveState" class="tw-inline-note"></span>
-        </div>
-        <div id="promptPickerMask" class="modal-mask" style="display:none">
-          <div class="modal" role="dialog" aria-modal="true" style="width:min(760px,100%)">
-            <div class="modal-hd"><h2>选择网页活跃提示词</h2><button class="modal-x" aria-label="关闭" onclick="closePromptPicker()">×</button></div>
-            <div class="modal-bd">
-              <div class="tw-help tw-mb-2.5">
-                勾选的提示词参与随机抽取；一条都不勾 = 使用全部内置 300 条。内置池只含不需要联网、不容易引出长答案的小问题。
-              </div>
-              <div class="tw-form-actions tw-mb-1.5">
-                <input id="promptPickerSearch" placeholder="搜索提示词" oninput="filterPromptPicker()" class="tw-control tw-control-compact tw-field">
-                <button class="sec mini" onclick="setPromptPickerAll(true)">全选</button>
-                <button class="sec mini" onclick="setPromptPickerAll(false)">全不选</button>
-              </div>
-              <div id="promptPickerList" class="tw-settings-list"></div>
-              <div class="tw-mt-2.5">
-                <div class="tw-field-label">添加自定义提示词（一行一条）</div>
-                <textarea id="promptPickerCustom" rows="3" placeholder="每行一条提示词" class="tw-control tw-control-compact tw-textarea"></textarea>
-                <div class="tw-form-actions tw-mt-1.5"><button class="sec mini" onclick="addPromptPickerCustom()">加入列表</button></div>
-              </div>
-            </div>
-            <div class="modal-ft">
-              <button class="sec" onclick="closePromptPicker()">取消</button>
-              <button onclick="savePromptPicker(this)">保存</button>
-            </div>
           </div>
         </div>
       </section>
@@ -15467,9 +15275,8 @@ function updateUI(){
 
   const btnCheckin = document.getElementById("btnCheckin");
   if(btnCheckin) btnCheckin.style.display = (window.VIEW_REALM === "cn" ? "inline-block" : "none");
-  const btnDailyChat = document.getElementById("btnDailyChat");
-  if(btnDailyChat) btnDailyChat.style.display = (window.VIEW_REALM === "intl" ? "inline-block" : "none");
-  // btnDailyChatWeb 不上屏（见按钮上的注释），所以这里不再按视图显隐它。
+  const btnIntlCheckin = document.getElementById("btnIntlCheckin");
+  if(btnIntlCheckin) btnIntlCheckin.style.display = (window.VIEW_REALM === "intl" ? "inline-block" : "none");
 
   // 计算当前绑定与生效的 Key 数量
   const keys = (typeof API_KEY_ROWS !== 'undefined' && API_KEY_ROWS.length) ? API_KEY_ROWS : (window.API_KEY_ROWS || []);
@@ -19157,8 +18964,6 @@ async function runAllDailyTasks(btn, uidOverride, opts){
     if(Array.isArray(uidOverride) && !targets.length) return;
     if(!opts.skipIntl){
       await step('国际版签到', doIntlCheckin, intlCheckinBtn, null);
-      await step('国际版活跃', doDailyChatPending,
-        document.getElementById('btnPageDailyChatPending'), null);
     }
     for(const uid of targets){
       const suffix = (targets.length > 1 && uid)
@@ -20602,7 +20407,7 @@ function activityStatusChip(a){
         + esc(label + ' · ' + text) + '</span>';
     };
     return '<div style="display:inline-flex;flex-direction:column;gap:4px;align-items:center">'
-      + badge(status.checkin, '今日签到') + badge(status.active, '今日活跃')
+      + badge(status.checkin, '今日签到')
       + '</div>';
   }
 
@@ -20762,37 +20567,6 @@ function updateTaskPageCheckinCards(){
       setChkTip(pending.length
         ? ('未签到：' + pending.map(a => a.nickname || String(a.uid || '').slice(0, 8)).join('、'))
         : '国际版账号今天都已签到');
-    }
-  }
-  const stateEl = document.getElementById("intlTodayActiveState");
-  const intlCard = document.getElementById("cardIntlTodayActive");
-  if(stateEl){
-    // 卡片（与卡片里的数值）都挂上同一个 title，鼠标落在卡片任何位置都能看到名单。
-    const setCardTip = tip => {
-      stateEl.title = tip;
-      if(intlCard) intlCard.title = tip;
-    };
-    const intlAccts = allList.filter(a => a.realm === 'intl' && taskActive(a) && !a.accountBanned);
-    if(!intlAccts.length){
-      stateEl.textContent = '无国际账号';
-      setCardTip('');
-    } else {
-      const isDone = a => {
-        const s = activityStatusOf(a);
-        return s.kind === 'ok' || s.kind === 'done';
-      };
-      const pending = intlAccts.filter(a => !isDone(a));
-      const doneCount = intlAccts.length - pending.length;
-      if(doneCount === intlAccts.length){
-        stateEl.innerHTML = '<span style="color:var(--accent2)">今日已打卡 (' + doneCount + '/' + intlAccts.length + ')</span>';
-      } else if(doneCount > 0){
-        stateEl.innerHTML = '<span style="color:var(--accent)">部分已打卡 (' + doneCount + '/' + intlAccts.length + ')</span>';
-      } else {
-        stateEl.innerHTML = '<span style="color:var(--warn)">今日未打卡 (0/' + intlAccts.length + ')</span>';
-      }
-      // 悬停看未打卡名单：与「未活跃打卡一键打卡」按钮要打的那批同源，看到什么就打什么。
-      setCardTip(pending.length ? pendingDailyChatTip(pending) : '国际版账号今天都已打卡');
-      renderDailyChatPanel(pending, intlAccts);
     }
   }
 
@@ -36056,7 +35830,7 @@ if (typeof SORT_DENY_TABLES !== 'undefined' && SORT_DENY_TABLES && SORT_DENY_TAB
     kernel: {title: '网关内核', desc: '切换内核，查看进程、请求去向与结算状态。', tone: 'stability'},
     system: {
       title: '系统与维护',
-      desc: '每日活跃、用量聚合、日志、时区、更新与运行信息。'
+      desc: '用量聚合、日志、时区、更新与运行信息。'
     }
   };
   var NEXT_SETTINGS_GROUP_ALIASES = { automation: 'system' };
@@ -37661,7 +37435,7 @@ if (typeof SORT_DENY_TABLES !== 'undefined' && SORT_DENY_TABLES && SORT_DENY_TAB
     kernel: {title: '网关内核', desc: '切换内核，查看进程、请求去向与结算状态。', tone: 'stability'},
     system: {
       title: '系统与维护',
-      desc: '每日活跃、用量聚合、日志、时区、更新与运行信息。',
+      desc: '用量聚合、日志、时区、更新与运行信息。',
       tone: 'system'
     }
   };
