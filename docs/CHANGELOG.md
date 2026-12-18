@@ -1,9 +1,14 @@
-## 未发布
+## v2.7.9
 
-- **CodeArts / 小浣熊账号页对齐 WorkBuddy 版式**：两张账号表统一 13px 字号 / 11px 表头、加宽列（小浣熊 min-width 1180 / CodeArts 1040），账号名改为 WorkBuddy 同款蓝色强调；小浣熊账号列收成「账号名 + 到期/剩余时长单行」并把 UID / 设备信息收进悬浮提示；「并发 / 签到」列改名「活动」（签到徽章 + 并发 + 1h 预算），超长签到文案收成 `未签到` 徽章；状态列错误原因改 2 行截断 + 悬浮全文；CodeArts 的备注改成可点 chip、UID 单行不换行、补记表头排序。两表新增与 WorkBuddy 同机制的「显示列」弹窗（`wb.raccoon.hiddenColumns` / `wb.codearts.hiddenColumns` 持久化）；小浣熊工具栏补「批量操作」文字。
-- **小浣熊（Raccoon）补齐官方桌面端完整客户端指纹，修复 `200109`「非官方客户端」风控**：Python（`wb_raccoon.py`）与 Go（`raccoon_identity.go` / `deep_provider.go`）的 chat 请求统一携带三组一致身份：`X-Stainless-*`（AsyncOpenAI/Python 2.8.0，CPython 3.12.13）+ `@raccoon/office-desktop` 身份头 + 每会话稳定 `X-RACCOON-Session-ID`（`sess-0-xxxxxxxx`，2h TTL）与每请求新 `X-RACCOON-Turn-ID`、`X-RACCOON-Call-Kind: main`。chat 不再混入控制面 `X-Client-Device-ID`，`Accept` 改回 `application/json`（管理接口仍用原 UA，可用 `WB_RACCOON_USER_AGENT` 覆盖）。
-- **小浣熊账号级滚动调用预算**：Go 调度器新增 `HourlyLimit`（`dispatch.Pool`），按账号统计滚动 1 小时内的成功上游调用，达到预算即不再派发该账号（返回等待/切号）。默认 40 次/小时（上游实测约 50 次触发风控），可在设置 `hourly_limit` 或环境变量 `WB_RACCOON_HOURLY_LIMIT` 调整（0 关闭，上限 50）。
-- **`200108` / `200109` 整号风控停手**：识别为账号级风控后 Go 冷却 4h（200108 为 12h，原 2h 到期重试会被续封）；Python `note_rate_limit` 同步整号冷却，`keepalive` 冷却期内不再发起 token 续期等任何网络动作。指纹依据 aimod-cc/Agent2API 桌面端逆向与 magpie-raccoon-auth 的实测冷却窗口。
+- `#179` **小浣熊思考档位适配**：支持官方 `params.raccoon_thinking` 与通用 `reasoning_effort` → `raccoon_thinking_level`（`off`/`low`/`medium`/`high`），并在模型目录与 Go `/v1/models` 元数据中补充支持档位与默认档位，解决无法关闭或调节小浣熊深度思考的问题。
+- `#176` **历史价格时间线定期压缩**：`wb_pricing.compact_timeline()` 在写入与定时巡检时自动将过往日期的价格事件原子压缩为每个模型每日一条快照（保留 `.bak` 备份并通过回放自检），避免长期运行后 `pricing-timeline.jsonl` 体积膨胀。
+- `#174` / `#172` / `#173` **后台线程命名与大跨度 `/usage` 汇总让路**：Linux 下通过 `prctl(PR_SET_NAME)` 同步底层 OS 线程名便于 `top -H` / `ps -L` 定位；大跨度归档汇总加入自适应定时让路（cooperative yield）与阶段进度日志，降低高负载下对请求线程的 GIL 抢占。
+- `#169` **便携版更新下载代理与断线重试**：`wb_update_portable` 自动复用已配置的更新代理槽，并在下载瞬断或连接异常时自动重试，提升弱网与代理环境更新成功率。
+- `#168` **Go 网关兼容 CodeBuddy CLI 客户端字段**：Go `/v1/chat/completions` 路由放行 CodeBuddy CLI 扩展提示字段，消除客户端请求误报 400。
+- **CodeArts / 小浣熊账号页对齐 WorkBuddy 版式（#171）**：两张账号表统一 13px 字号 / 11px 表头与列宽，支持「显示列」弹窗持久化和批量操作，收拢活动状态/错误截断/悬浮全文及表头排序。
+- **小浣熊（Raccoon）完整客户端指纹与账号级风控保护（#171）**：Python 与 Go 统一携带桌面端 `@raccoon/office-desktop`、`X-Stainless-*` 与会话/轮次头并去除控制面 `X-Client-Device-ID`；新增滚动 1 小时调用预算（默认 40 次/小时，可用 `WB_RACCOON_HOURLY_LIMIT` 调整），`200108`/`200109` 账号级风控后 Go/Python 同步整号冷却停手（4h/12h）。
+- **取消已停发的国际版每日活跃任务**：配合上游已切换为客户端每日签到的积分规则，移除国际版每日活跃任务与相关调度，保留国际版每日签到。
+- **管理面板「智能体」入口暂时下线提示**：点击「能力与任务 → 智能体」及顶部导航智能体入口时弹出暂时下线提示弹窗。
 
 ## v2.7.8
 
