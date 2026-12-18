@@ -22,6 +22,15 @@
   <img src="https://img.shields.io/badge/License-MIT-green.svg?style=flat-square" alt="License">
 </p>
 
+## Partners
+
+<a href="https://www.ipwo.net/?ref=githubworkbuddy2apihub"><img width="5120" height="601" alt="IPWO Residential Proxies" src="https://github.com/user-attachments/assets/e74e1c0a-d60f-46df-ae2f-84cbfb796db2" /></a>
+
+IPWO dynamic residential proxies with free trial; static residential proxies starting at ¥9.9/month per IP, covering clean proxy resources across 195+ regions.
+Supports HTTP(S) and SOCKS5 protocols, country & city-level targeting, and flexible session settings for AI API gateways, multi-account management, and cross-region network access. Promo code: `0204`
+
+Sign up: https://www.ipwo.net/?ref=githubworkbuddy2apihub
+
 ## Key Features
 
 - **4 Native Exits & Multi-Protocol API**: Unifies WorkBuddy (International & China), Huawei Cloud CodeArts, and SenseTime Raccoon behind standard OpenAI Chat / Responses (plus optional Anthropic Messages) endpoints for Codex, Claude Code, NextChat, and more.

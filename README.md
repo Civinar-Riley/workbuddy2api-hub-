@@ -22,6 +22,15 @@
   <img src="https://img.shields.io/badge/License-MIT-green.svg?style=flat-square" alt="License">
 </p>
 
+## 合作伙伴
+
+<a href="https://www.ipwo.net/?ref=githubworkbuddy2apihub"><img width="5120" height="601" alt="IPWO 住宅代理" src="https://github.com/user-attachments/assets/e74e1c0a-d60f-46df-ae2f-84cbfb796db2" /></a>
+
+IPWO动态住宅代理免费测试，静态住宅代理低至9.9元/月/条，覆盖195+地区纯净代理资源。
+支持 HTTP(S) 和 SOCKS5 协议、国家与城市级定位及灵活会话设置，可为 AI API 网关、多账号管理和跨区域网络访问提供代理支持。优惠码：`0204`
+
+注册地址：https://www.ipwo.net/?ref=githubworkbuddy2apihub
+
 ## 核心特性
 
 - **四出口统一接口**：聚合 WorkBuddy（国际版 / 国内版）、CodeArts 与小浣熊（Raccoon），提供标准 OpenAI Chat / Responses（及可选 Anthropic Messages）接口，适配 Codex、Claude Code、NextChat 等客户端。
