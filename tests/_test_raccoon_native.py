@@ -780,6 +780,75 @@ class RaccoonNativeTests(unittest.TestCase):
         self.assertEqual(R._risk_control_code("user_model_rate_limited"), "")
         self.assertEqual(R._risk_control_code("普通文本提到 code 200999"), "")
 
+    def test_catalog_parses_raccoon_thinking_and_persists_metadata(self):
+        import wb_provider_catalog
+        parsed = R._parse_catalog({
+            "models": [{
+                "name": "sn-deepseek-v4-1-flash-1214",
+                "display_name": "DeepSeek V4.1 Flash",
+                "tags": [],
+                "params": {
+                    "context_window": 180000,
+                    "max_tokens": 80000,
+                    "raccoon_thinking": {
+                        "managed": True,
+                        "supported": True,
+                        "can_disable": True,
+                        "default_level": "off",
+                        "display_levels": [
+                            {"value": "level_1", "label": "Minimal"},
+                            {"value": "level_3", "label": "Medium"},
+                            {"value": "level_5", "label": "Max"},
+                        ],
+                    },
+                },
+            }],
+        })
+        self.assertEqual(len(parsed), 1)
+        self.assertTrue(parsed[0]["reasoning"])
+        self.assertEqual(parsed[0]["reasoning_efforts"], ["low", "medium", "max"])
+        self.assertTrue(parsed[0]["reasoning_can_disable"])
+        entry = R._format_model_entry(parsed[0], 1700000000)
+        self.assertTrue(entry["supports_reasoning"])
+        self.assertEqual(entry["reasoning_efforts"], ["low", "medium", "max"])
+        self.assertTrue(entry["reasoning_can_disable"])
+
+        with tempfile.TemporaryDirectory() as folder:
+            ok = wb_provider_catalog.save_models(
+                folder, "rc1", ["sn-deepseek-v4-1-flash-1214"],
+                metadata={
+                    "sn-deepseek-v4-1-flash-1214": {
+                        "supportsReasoning": True,
+                        "reasoning": {"supportedEfforts": ["low", "medium", "max"], "canDisableThinking": True},
+                    }
+                },
+            )
+            self.assertTrue(ok)
+            with open(os.path.join(folder, wb_provider_catalog.CATALOG_FILE), encoding="utf-8") as fh:
+                doc = json.load(fh)
+            self.assertEqual(doc["accounts"]["rc1"]["models"], ["sn-deepseek-v4-1-flash-1214"])
+            self.assertEqual(doc["metadata"]["sn-deepseek-v4-1-flash-1214"]["reasoning"]["supportedEfforts"], ["low", "medium", "max"])
+
+    def test_build_chat_body_maps_reasoning_effort_to_raccoon_thinking_level(self):
+        cfg = R.save_config(self.accounts_dir, {"enabled": True})
+        for effort, want in (("minimal", "level_1"), ("low", "level_1"), ("medium", "level_3"), ("high", "level_5"), ("max", "level_5"), ("none", "off")):
+            body, _ = R.build_chat_body({
+                "model": "sn-deepseek-v4-1-flash-1214",
+                "messages": [{"role": "user", "content": "hi"}],
+                "reasoning_effort": effort,
+            }, config=cfg)
+            self.assertEqual(body.get("raccoon_thinking_level"), want)
+            self.assertNotIn("reasoning_effort", body)
+
+        explicit, _ = R.build_chat_body({
+            "model": "sn-deepseek-v4-1-flash-1214",
+            "messages": [{"role": "user", "content": "hi"}],
+            "reasoning_effort": "max",
+            "raccoon_thinking_level": "level_2",
+        }, config=cfg)
+        self.assertEqual(explicit.get("raccoon_thinking_level"), "level_2")
+        self.assertNotIn("reasoning_effort", explicit)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

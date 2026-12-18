@@ -2676,6 +2676,91 @@ def _as_int(val):
         return 0
 
 
+_RACCOON_LEVEL_TO_EFFORT = {
+    "level_1": "low",
+    "level_2": "low",
+    "level_3": "medium",
+    "level_4": "high",
+    "level_5": "max",
+}
+_EFFORT_TO_RACCOON_LEVEL = {
+    "off": "off",
+    "none": "off",
+    "disabled": "off",
+    "false": "off",
+    "minimal": "level_1",
+    "low": "level_1",
+    "level_1": "level_1",
+    "level_2": "level_2",
+    "medium": "level_3",
+    "med": "level_3",
+    "normal": "level_3",
+    "auto": "level_3",
+    "level_3": "level_3",
+    "level_4": "level_4",
+    "high": "level_5",
+    "max": "level_5",
+    "xhigh": "level_5",
+    "very_high": "level_5",
+    "level_5": "level_5",
+}
+
+
+def _parse_raccoon_thinking(params):
+    """解析小浣熊模型目录 params.raccoon_thinking 能力与档位。"""
+    if not isinstance(params, dict):
+        return None
+    rt = params.get("raccoon_thinking")
+    if not isinstance(rt, dict) or rt.get("supported") is False:
+        return None
+    if not rt.get("supported") and not rt.get("display_levels"):
+        return None
+    can_disable = rt.get("can_disable", True) is not False
+    default_level = str(rt.get("default_level") or "").strip().lower()
+    efforts = []
+    seen = set()
+    for item in (rt.get("display_levels") or []):
+        val = item.get("value") if isinstance(item, dict) else item
+        raw = str(val or "").strip().lower()
+        eff = _RACCOON_LEVEL_TO_EFFORT.get(raw)
+        if eff and eff not in seen:
+            seen.add(eff)
+            efforts.append(eff)
+    if not efforts:
+        efforts = ["low", "medium", "max"]
+    default_effort = "" if default_level in ("", "off", "none") else _RACCOON_LEVEL_TO_EFFORT.get(default_level, "")
+    return {
+        "supported": True,
+        "can_disable": can_disable,
+        "default_level": default_level,
+        "default_effort": default_effort,
+        "efforts": efforts,
+    }
+
+
+def _apply_raccoon_thinking_level(body):
+    """将标准 reasoning_effort / thinking 映射为小浣熊私有字段 raccoon_thinking_level。"""
+    explicit = body.get("raccoon_thinking_level")
+    if isinstance(explicit, str) and explicit.strip():
+        body["raccoon_thinking_level"] = explicit.strip()
+    else:
+        raw_effort = body.get("reasoning_effort") or body.get("reasoningEffort")
+        if not raw_effort and isinstance(body.get("reasoning"), dict):
+            raw_effort = body["reasoning"].get("effort")
+        if not raw_effort and isinstance(body.get("thinking"), dict):
+            t_type = str(body["thinking"].get("type") or "").strip().lower()
+            if t_type == "disabled":
+                raw_effort = "off"
+            elif t_type == "enabled":
+                raw_effort = "medium"
+        if isinstance(raw_effort, str) and raw_effort.strip():
+            mapped = _EFFORT_TO_RACCOON_LEVEL.get(raw_effort.strip().lower())
+            if mapped:
+                body["raccoon_thinking_level"] = mapped
+    for k in ("reasoning_effort", "reasoningEffort", "reasoning", "thinking"):
+        body.pop(k, None)
+
+
 def _normalize_catalog_entry(entry, category="", default_id=""):
     if not isinstance(entry, dict):
         return None
@@ -2702,6 +2787,8 @@ def _normalize_catalog_entry(entry, category="", default_id=""):
 
     tags = [str(t).strip().lower() for t in (entry.get("tags") or []) if isinstance(t, str)]
     visible = entry.get("visible", True) is not False
+    rt = _parse_raccoon_thinking(params)
+    reasoning = bool(rt) or any(t in ("thinking", "reasoning") for t in tags)
     credits = ""
     mult = _as_float(entry.get("billing_multiplier"))
     if mult is not None and mult > 0:
@@ -2724,14 +2811,14 @@ def _normalize_catalog_entry(entry, category="", default_id=""):
             free_note = free_note or "限时免费"
     else:
         b_status = ""
-    return {
+    item = {
         "id": mid,
         "name": name,
         "description": desc,
         "is_default": is_default,
         "context_window": pick_num("context_window", "contextWindow"),
         "max_tokens": pick_num("max_tokens", "maxTokens", "max_output_tokens"),
-        "reasoning": any(t in ("thinking", "reasoning") for t in tags),
+        "reasoning": reasoning,
         "vision": any(t in ("vision", "image", "vl") for t in tags),
         "credits": credits,
         "billing_status": b_status,
@@ -2740,6 +2827,12 @@ def _normalize_catalog_entry(entry, category="", default_id=""):
         "visible": visible,
         "category": category,
     }
+    if rt:
+        item["reasoning_efforts"] = rt["efforts"]
+        item["reasoning_can_disable"] = rt["can_disable"]
+        if rt["default_effort"]:
+            item["reasoning_default_effort"] = rt["default_effort"]
+    return item
 
 
 def _parse_catalog(data):
@@ -2778,14 +2871,35 @@ def fetch_models(acct, cfg=None, timeout=20.0):
         try:
             hidden = bool(cfg.get("include_upstream_hidden", True))
             routing = []
+            metadata = {}
             for item in models:
                 mid = item.get("id") if isinstance(item, dict) else ""
                 if (item.get("is_image") or is_image_model(mid) or
                         (not hidden and item.get("visible", True) is False)):
                     continue
                 routing.append(mid)
+                meta = {"name": item.get("name") or mid, "supportsToolCall": True}
+                if item.get("context_window"):
+                    meta["maxInputTokens"] = int(item["context_window"])
+                if item.get("max_tokens"):
+                    meta["maxOutputTokens"] = int(item["max_tokens"])
+                if item.get("vision"):
+                    meta["supportsImages"] = True
+                if item.get("reasoning"):
+                    meta["supportsReasoning"] = True
+                    r_meta = {}
+                    if item.get("reasoning_efforts"):
+                        r_meta["supportedEfforts"] = list(item["reasoning_efforts"])
+                    if item.get("reasoning_default_effort"):
+                        r_meta["defaultEffort"] = item["reasoning_default_effort"]
+                    if "reasoning_can_disable" in item:
+                        r_meta["canDisableThinking"] = bool(item["reasoning_can_disable"])
+                    if r_meta:
+                        meta["reasoning"] = r_meta
+                metadata[mid.lower()] = meta
             wb_provider_catalog.save_models(
-                acct.pool.folder, acct.uid, routing, now=acct.models_fetched_at)
+                acct.pool.folder, acct.uid, routing, now=acct.models_fetched_at,
+                metadata=metadata)
         except (OSError, TypeError, ValueError):
             pass
     return models
@@ -2828,7 +2942,7 @@ def _format_model_entry(item, now):
         "vision": vision,
         "multimodal": vision,
         "abilities": {"vision": vision, "functionCall": not item.get("is_image"),
-                      "function_call": not item.get("is_image")},
+                      "function_call": not item.get("is_image"), "reasoning": reasoning},
         "input_modalities": inputs,
         "output_modalities": outputs,
         "modalities": {"input": inputs, "output": outputs},
@@ -2838,6 +2952,12 @@ def _format_model_entry(item, now):
             "modality": "+".join(inputs) + "->" + "+".join(outputs),
         },
     }
+    if item.get("reasoning_efforts"):
+        entry["reasoning_efforts"] = list(item["reasoning_efforts"])
+    if "reasoning_can_disable" in item:
+        entry["reasoning_can_disable"] = bool(item["reasoning_can_disable"])
+    if item.get("reasoning_default_effort"):
+        entry["reasoning_default_effort"] = item["reasoning_default_effort"]
     ctx = int(item.get("context_window") or 0)
     out_tok = int(item.get("max_tokens") or 0)
     if ctx:
@@ -3006,6 +3126,7 @@ def build_chat_body(payload, config=None):
     wb_settings.apply_model_reasoning_effort(
         body, body["model"], accounts_dir=accounts_dir
     )
+    _apply_raccoon_thinking_level(body)
     for _marker in [k for k in body if str(k).startswith("_")]:
         body.pop(_marker, None)
     for _hint in wb_identity.CLIENT_ONLY_CHAT_FIELDS:

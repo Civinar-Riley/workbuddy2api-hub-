@@ -16,6 +16,7 @@ import wb_tasks
 import wb_quota_scan
 import wb_settings
 import wb_time
+import wb_usage_io
 from wb_tasks import do_cat_travel
 
 #: 网页活跃时段到期后还能补多久（分钟）。两个时段相隔 12 小时，所以 12 小时既覆盖
@@ -214,6 +215,7 @@ class Scheduler:
         self.log("后台定时调度器已启动")
 
     def _run(self):
+        wb_usage_io.set_thread_name("wb-scheduler")
         while True:
             try:
                 self._run_loop()
@@ -335,6 +337,7 @@ class Scheduler:
         self._probe_thread.start()
 
     def _probe_worker(self):
+        wb_usage_io.set_thread_name("wb-win-probe")
         try:
             import wb_window_probe
             wb_window_probe.run_due(self.pool, self.log)
@@ -355,6 +358,7 @@ class Scheduler:
         self._scan_thread.start()
 
     def _scan_worker(self):
+        wb_usage_io.set_thread_name("wb-quota-scan")
         try:
             import wb_quota_scan
             wb_quota_scan.run_due(self.pool, self.log)

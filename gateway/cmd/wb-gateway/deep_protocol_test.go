@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -642,6 +643,51 @@ func TestCatalogCachedReasoning(t *testing.T) {
 	entry = catalogModelEntry("deepseek-v4.1-flash", map[string]any{"supportsReasoning": false})
 	if entry["supports_reasoning"] != false || entry["reasoning_efforts"] != nil {
 		t.Fatalf("disabled=%v", entry)
+	}
+}
+
+func TestRaccoonCatalogMetadataAndThinkingLevels(t *testing.T) {
+	cold := catalogModelEntry("sn-deepseek-v4-1-flash-1214", nil)
+	if cold["supports_reasoning"] != true || cold["reasoning_can_disable"] != true {
+		t.Fatalf("cold-start raccoon reasoning missing: %v", cold)
+	}
+	efforts, _ := cold["reasoning_efforts"].([]string)
+	if !slices.Equal(efforts, []string{"low", "medium", "max"}) {
+		t.Fatalf("cold-start raccoon efforts=%v", cold["reasoning_efforts"])
+	}
+
+	dir := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(dir, "raccoon"), 0755); err != nil {
+		t.Fatal(err)
+	}
+	saveAuthority(t, filepath.Join(dir, "raccoon", diskProviderCatalogFile), map[string]any{
+		"version": 1,
+		"accounts": map[string]any{
+			"rc": map[string]any{"fetched_at": 1, "models": []any{"sn-deepseek-v4-1-flash-1017"}},
+		},
+		"metadata": map[string]any{
+			"sn-deepseek-v4-1-flash-1017": map[string]any{
+				"name":              "DeepSeek V4.1 Flash",
+				"maxInputTokens":    180000,
+				"maxOutputTokens":   80000,
+				"supportsReasoning": true,
+				"reasoning": map[string]any{
+					"supportedEfforts":   []any{"low", "medium", "max"},
+					"canDisableThinking": true,
+				},
+			},
+		},
+	})
+	meta, source := readCatalogMetadata(dir, "raccoon")
+	if meta["sn-deepseek-v4-1-flash-1017"] == nil || source == nil {
+		t.Fatalf("expected raccoon catalog metadata, got meta=%v source=%v", meta, source)
+	}
+	loaded := catalogModelEntry("sn-deepseek-v4-1-flash-1017", meta["sn-deepseek-v4-1-flash-1017"])
+	if loaded["supports_reasoning"] != true || loaded["reasoning_can_disable"] != true {
+		t.Fatalf("loaded raccoon metadata=%v", loaded)
+	}
+	if loadedEfforts, _ := loaded["reasoning_efforts"].([]string); !slices.Equal(loadedEfforts, []string{"low", "medium", "max"}) {
+		t.Fatalf("loaded efforts=%v", loaded["reasoning_efforts"])
 	}
 }
 
