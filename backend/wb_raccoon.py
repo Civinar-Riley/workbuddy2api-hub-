@@ -4498,7 +4498,8 @@ def keepalive(config, uids=None):
     now = time.time()
     for acct in accounts:
         # 账号级风控冷却期内不做任何网络动作（含 token 续期）。
-        if float(getattr(acct, "cool_until", 0.0) or 0.0) > now:
+        cool_until = getattr(acct, "cool_until", 0.0)
+        if isinstance(cool_until, (int, float)) and not isinstance(cool_until, bool) and float(cool_until) > now:
             continue
         needs_net = (not acct.session_capped()
                      and acct.can_refresh()
