@@ -961,14 +961,12 @@ class ExpiryWeightTests(unittest.TestCase):
 
 
 class ExpiringTodayFirstTests(unittest.TestCase):
+    _CN_TZ = datetime.timezone(datetime.timedelta(hours=8))
+
     def _today_credits(self, seconds_from_now, remain=10):
         exp = time.time() + seconds_from_now
-        stamp = time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(exp))
-        lt = time.localtime(exp)
-        tz_off = -time.altzone if lt.tm_isdst else -time.timezone
-        sign = "+" if tz_off >= 0 else "-"
-        hh, mm = divmod(abs(tz_off) // 60, 60)
-        iso = "%s%s%02d:%02d" % (stamp, sign, hh, mm)
+        lt = datetime.datetime.fromtimestamp(exp, tz=self._CN_TZ)
+        iso = lt.strftime("%Y-%m-%dT%H:%M:%S+08:00")
         return {
             "remain": remain, "used": 0, "size": remain,
             "updated_at": time.time(),
@@ -982,11 +980,11 @@ class ExpiringTodayFirstTests(unittest.TestCase):
     def test_hard_priority_bypasses_sticky_and_reserve_and_falls_back(self):
         directory = tempfile.mkdtemp(prefix="expiry-today-")
         wb_settings.set_expiring_today_first(directory, True)
-        now_lt = time.localtime()
-        secs_left = (23 - now_lt.tm_hour) * 3600 + (59 - now_lt.tm_min) * 60 + max(10, 50 - now_lt.tm_sec)
+        now_cn = datetime.datetime.fromtimestamp(time.time(), tz=self._CN_TZ)
+        secs_left = (23 - now_cn.hour) * 3600 + (59 - now_cn.minute) * 60 + max(10, 50 - now_cn.second)
         # Ensure we have room for two distinct today-expiring timestamps
         if secs_left < 60:
-            self.skipTest("too close to local midnight")
+            self.skipTest("too close to CN midnight")
         sticky = make_account("sticky-acc", credits=credits(30, remain=200))
         later_today = make_account("later-today", credits=self._today_credits(secs_left - 5, remain=5))
         soonest_today = make_account("soonest-today", credits=self._today_credits(max(20, secs_left // 2), remain=5))
