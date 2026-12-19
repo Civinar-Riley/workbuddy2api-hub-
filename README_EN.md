@@ -37,6 +37,8 @@ Sign up: https://www.ipwo.net/?ref=githubworkbuddy2apihub
 
 ProxyLane: native static ISP and residential proxies, HTTP and SOCKS5, one fixed IP per account proxy slot. 98.7% of residential IPs rated low risk by Scamalytics. Code `WB2API30` gives 30% off your first purchase on static ISP, residential and mobile proxies.
 
+Visit: https://proxylane.dev/go/wb2api-gh
+
 ## Key Features
 
 - **4 Native Exits & Multi-Protocol API**: Unifies WorkBuddy (International & China), Huawei Cloud CodeArts, and SenseTime Raccoon behind standard OpenAI Chat / Responses (plus optional Anthropic Messages) endpoints for Codex, Claude Code, NextChat, and more.
