@@ -31,6 +31,8 @@ Supports HTTP(S) and SOCKS5 protocols, country & city-level targeting, and flexi
 
 Sign up: https://www.ipwo.net/?ref=githubworkbuddy2apihub
 
+---
+
 <a href="https://proxylane.dev/go/wb2api-gh"><img width="2560" height="320" alt="ProxyLane Proxies" src="https://github.com/niyouqianma/workbuddy2api-hub/releases/download/v2.8.0/proxylane_workbuddy2api_2560x320.png" /></a>
 
 ProxyLane: native static ISP and residential proxies, HTTP and SOCKS5, one fixed IP per account proxy slot. 98.7% of residential IPs rated low risk by Scamalytics. Code `WB2API30` gives 30% off your first purchase on static ISP, residential and mobile proxies.

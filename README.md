@@ -31,6 +31,8 @@ IPWO动态住宅代理免费测试，静态住宅代理低至9.9元/月/条，�
 
 注册地址：https://www.ipwo.net/?ref=githubworkbuddy2apihub
 
+---
+
 <a href="https://proxylane.dev/go/wb2api-gh"><img width="2560" height="320" alt="ProxyLane 住宅代理" src="https://github.com/niyouqianma/workbuddy2api-hub/releases/download/v2.8.0/proxylane_workbuddy2api_2560x320.png" /></a>
 
 ProxyLane：原生静态 ISP 和动态住宅代理，支持 HTTP 和 SOCKS5，可以给每个账号的代理槽配一个固定 IP。98.7%的住宅 IP 经 Scamalytics 评定为低风险。群友首单输入优惠码 `WB2API30` 享 7 折，静态ISP、住宅、手机代理都适用。
