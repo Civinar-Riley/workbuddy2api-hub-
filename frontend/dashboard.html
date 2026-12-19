@@ -3391,6 +3391,8 @@ if(!window.__NEXT_UI__ && defaultConsoleLayout) {
     '每日任务': 'Daily tasks',
     '一次性 / 活动福利': 'One-time / event rewards',
     '国际版每日签到': 'Daily check-in (Global)',
+    '快捷签到': 'Quick check-in',
+    '签到记录': 'Check-in log',
     '国际版每日活跃': 'Daily activity (Global)',
     '一键国际版活跃打卡': 'One-click Global activity check-in',
     '每日签到领取官方签到积分（Free 25 / Pro 50 / Pro+ 100 / Ultra 200），每天一次。': 'Check in daily for official check-in credits (Free 25 / Pro 50 / Pro+ 100 / Ultra 200), once per day.',
@@ -5309,6 +5311,8 @@ if(!window.__NEXT_UI__ && defaultConsoleLayout) {
     "关闭 · 直接使用免费模型": "關閉 · 直接使用免費模型",
     "一次性 / 活动福利": "一次性 / 活動福利",
     "国际版每日签到": "國際版每日簽到",
+    "快捷签到": "快捷簽到",
+    "签到记录": "簽到記錄",
     "国际版每日活跃": "國際版每日活躍",
     "一键国际版活跃打卡": "一鍵國際版活躍打卡",
     "每日签到领取官方签到积分（Free 25 / Pro 50 / Pro+ 100 / Ultra 200），每天一次。": "每日簽到領取官方簽到積分（Free 25 / Pro 50 / Pro+ 100 / Ultra 200），每天一次。",
@@ -11902,8 +11906,8 @@ html[data-ui="next"] #codeartsAccountsSection #chooseCodeartsCols.is-custom{
     <button class="sec" onclick="openApiKeyModal()">+ API Key</button>
     <!-- 打卡按钮与「添加」同排：手机端靠右显示，不再单独占一行。 -->
     <div class="tb-group tb-checkin">
-    <button class="sec" id="btnCheckin" onclick="doCheckin(this)" style="display:none">Buddy 加油站签到</button>
-    <button class="sec" id="btnIntlCheckin" onclick="doIntlCheckin(this)" style="display:none">国际版每日签到</button>
+    <button class="sec" id="btnCheckin" onclick="doCheckin(this)" style="display:none">快捷签到</button>
+    <button class="sec" id="btnIntlCheckin" onclick="doIntlCheckin(this)" style="display:none">快捷签到</button>
     </div>
     <div class="tb-group">
     <!-- 桌面客户端自 2026-09-24 起把 token 改成加密存储（$wbEncrypted 信封）。
@@ -15041,7 +15045,7 @@ html[data-ui="next"] #codeartsAccountsSection #chooseCodeartsCols.is-custom{
   <div class="modal" role="dialog" aria-modal="true" style="width:min(920px,96vw);max-height:92vh;display:flex;flex-direction:column">
     <div class="modal-hd">
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-        <h2>签到与每日活跃记录</h2>
+        <h2>签到记录</h2>
         <em id="activityHistoryMeta" style="color:var(--dim);font-size:12px;font-style:normal"></em>
       </div>
       <button class="modal-x" onclick="closeActivityHistory()" aria-label="关闭">×</button>
@@ -15058,7 +15062,6 @@ html[data-ui="next"] #codeartsAccountsSection #chooseCodeartsCols.is-custom{
         <select id="actTask" onchange="setActivityFilter('task', this.value)" title="任务">
           <option value="">全部任务</option>
           <option value="checkin">每日签到</option>
-          <option value="daily_chat">国际活跃</option>
         </select>
         <select id="actResult" onchange="setActivityFilter('result', this.value)" title="结果">
           <option value="">全部结果</option>
@@ -20743,20 +20746,9 @@ function activityStatusOf(a){
   }
 
   if(!isCn){
-    const activeEvent = events[uid + '\u0000daily_chat'];
-    const done = a && a.lastDailyChat;
-    let active = {kind: 'none', state: '无记录', at: '', message: ''};
-    if(activeEvent){
-      active = {kind: activeEvent.ok ? 'ok' : 'failed',
-                state: activeEvent.ok ? '成功' : '失败',
-                at: String(activeEvent.ts || '').replace('T', ' ').slice(0, 19),
-                message: String(activeEvent.message || '')};
-    } else if(done && String(done).startsWith(todayStamp())){
-      active = {kind: 'done', state: '已完成', at: '', message: ''};
-    }
-    return {isCn: false, checkin: checkin, active: active,
-            kind: active.kind, label: '今日活跃', state: active.state,
-            at: active.at, message: active.message};
+    return {isCn: false, checkin: checkin,
+            kind: checkin.kind, label: '今日签到', state: checkin.state,
+            at: checkin.at, message: checkin.message};
   }
 
   // 国内版：加油站
@@ -21260,7 +21252,7 @@ function accountRow(a){
   const alertRows = coolRow(a) + limitRow(a);
   // 任务开关：桌面在 chip 行，窄屏在「今日活动」行。两处共用这一份 HTML。
   const taskChip = (a.apiKey ? ''
-    : '<span class="badge mini ' + (a.tasksEnabled ? 'ok' : 'off') + '" style="cursor:pointer" title="参与签到 / 成长任务 / 连登管家 / 猫猫旅行 / 国际版活跃；与 API 取号无关，点一下切换" onclick="toggleAccountTasks(&quot;' + uidAttr + '&quot;,' + (!a.tasksEnabled) + ')">任务' + (a.tasksEnabled ? '开' : '关') + '</span>');
+    : '<span class="badge mini ' + (a.tasksEnabled ? 'ok' : 'off') + '" style="cursor:pointer" title="参与签到 / 成长任务 / 连登管家 / 猫猫旅行；与 API 取号无关，点一下切换" onclick="toggleAccountTasks(&quot;' + uidAttr + '&quot;,' + (!a.tasksEnabled) + ')">任务' + (a.tasksEnabled ? '开' : '关') + '</span>');
   const nameTipParts = [];
   if(a.nickname) nameTipParts.push(String(a.nickname));
   if(a.uid) nameTipParts.push('账号 ID：' + String(a.uid));
@@ -21753,6 +21745,7 @@ let ACTIVITY_LOADING = false;
 
 const ACTIVITY_TASK_LABEL = {checkin: '国内版签到', daily_chat: '国际版每日活跃'};
 function activityTaskLabel(r){
+  if(r && r.task === 'checkin' && r.realm === 'intl') return '国际版每日签到';
   if(r && r.task === 'checkin' && r.realm === 'codearts') return 'CodeArts 签到';
   if(r && r.task === 'checkin' && r.realm === 'raccoon') return '小浣熊签到';
   return ACTIVITY_TASK_LABEL[r.task] || r.task || '—';
