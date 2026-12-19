@@ -694,6 +694,7 @@ table.account-cards tr.acct-group-row td::before{content:none}
 .acct-usage-main b{font-size:13px;font-weight:700;color:var(--fg)}
 .acct-usage-unit{font-size:10px;color:var(--dim);font-weight:500}
 .acct-usage-sub{font-size:11px;color:var(--dim);line-height:1.2}
+.acct-usage-empty{color:var(--dim);font-size:12px}
 /* 窄屏专用副本：桌面各有自己的列 / 位置，所以默认全部隐藏。 */
 .acct-state-mobile{display:none}
 .acct-exp-meta{display:none}
@@ -10644,7 +10645,7 @@ footer .log-path summary{cursor:pointer;color:var(--accent)}
   #accounts table.account-cards td:nth-child(2){white-space:normal!important;overflow-wrap:anywhere}
   #accounts table.account-cards td:nth-child(7) .cs-trigger{min-width:0;padding-inline:4px}
   #accounts table.account-cards td:nth-child(5) .badge{white-space:normal;max-width:100%;overflow-wrap:anywhere}
-  #accounts table.account-cards .acct-usage-sub{white-space:normal}
+  #accounts table.account-cards .acct-usage-sub{white-space:nowrap}
   #accounts table.account-cards .acct-name-row{justify-content:flex-start}
   #accounts table.account-cards th:nth-child(3){text-align:left!important;padding-left:12px!important}
   #accounts table.account-cards button.pulse-name{font-size:13px!important}
@@ -17027,11 +17028,13 @@ function raccoonAccountRowHtml(a){
     +   ' onchange="raccoonSetReserve(&quot;' + uidSafe + '&quot;, this.value, this)"></td>'
     + '<td style="text-align:center;white-space:normal" data-label="积分"' + (cred && cred.remain != null ? ' data-sort="' + Number(cred.remain) + '"' : '') + '>' + creditsHtml + '</td>'
     + '<td style="text-align:center" data-label="用量" data-sort="' + Number(usage.total_tokens || 0) + '"'
-    +   ' data-tip="请求 ' + fmt(usage.requests || 0) + ' 次 · 总 Token ' + fmt(usage.total_tokens || 0) + ' · 缓存 ' + fmt(usage.cached_tokens || 0) + '">'
-    +   '<div class="acct-usage-stack">'
-    +     '<div class="acct-usage-main"><b>' + fmtCompact(usage.total_tokens || 0) + '</b><span class="acct-usage-unit">tok</span></div>'
-    +     '<div class="acct-usage-sub">' + fmt(usage.requests || 0) + ' 次 · 缓存 ' + fmtCompact(usage.cached_tokens || 0) + '</div>'
-    +   '</div>'
+    +   ' data-tip="' + ((Number(usage.total_tokens || 0) > 0 || Number(usage.requests || 0) > 0) ? ('请求 ' + fmt(usage.requests || 0) + ' 次 · 总 Token ' + fmt(usage.total_tokens || 0) + ' · 缓存 ' + fmt(usage.cached_tokens || 0)) : '暂无历史用量') + '">'
+    +   ((Number(usage.total_tokens || 0) > 0 || Number(usage.requests || 0) > 0)
+        ? ('<div class="acct-usage-stack">'
+          + '<div class="acct-usage-main"><b>' + fmtCompact(usage.total_tokens || 0) + '</b><span class="acct-usage-unit">tok</span></div>'
+          + '<div class="acct-usage-sub">' + fmtCompact(usage.requests || 0) + ' 次</div>'
+          + '</div>')
+        : '<span class="acct-usage-empty">—</span>')
     + '</td>'
     + '<td class="acct-actions" style="text-align:center;white-space:nowrap;vertical-align:middle">' + actionsHtml + '</td></tr>';
 }
@@ -21410,11 +21413,13 @@ function accountRow(a){
     +   ' onchange="setAccountReserveCredits(&quot;' + uidAttr + '&quot;, this.value, this)"></td>'
     + '<td style="text-align:center;white-space:normal" data-label="积分"' + (cred && cred.remain != null ? ' data-sort="' + Number(cred.remain) + '"' : '') + '>' + credText + '</td>'
     + '<td style="text-align:center" data-label="用量" data-sort="' + Number(usage.total_tokens || 0) + '"'
-    +   ' data-tip="请求 ' + fmt(usage.requests) + ' 次 · 总 Token ' + fmt(usage.total_tokens) + ' · 缓存 ' + fmt(usage.cached_tokens) + '">'
-    +   '<div class="acct-usage-stack">'
-    +     '<div class="acct-usage-main"><b>' + fmtCompact(usage.total_tokens) + '</b><span class="acct-usage-unit">tok</span></div>'
-    +     '<div class="acct-usage-sub">' + fmt(usage.requests) + ' 次 · 缓存 ' + fmtCompact(usage.cached_tokens) + '</div>'
-    +   '</div>'
+    +   ' data-tip="' + ((Number(usage.total_tokens || 0) > 0 || Number(usage.requests || 0) > 0) ? ('请求 ' + fmt(usage.requests) + ' 次 · 总 Token ' + fmt(usage.total_tokens) + ' · 缓存 ' + fmt(usage.cached_tokens)) : '暂无历史用量') + '">'
+    +   ((Number(usage.total_tokens || 0) > 0 || Number(usage.requests || 0) > 0)
+        ? ('<div class="acct-usage-stack">'
+          + '<div class="acct-usage-main"><b>' + fmtCompact(usage.total_tokens) + '</b><span class="acct-usage-unit">tok</span></div>'
+          + '<div class="acct-usage-sub">' + fmtCompact(usage.requests) + ' 次</div>'
+          + '</div>')
+        : '<span class="acct-usage-empty">—</span>')
     + '</td>'
     + '<td class="acct-actions" style="text-align:center;white-space:nowrap;vertical-align:middle">'
     + '<div class="acct-actions-col">'
