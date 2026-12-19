@@ -313,8 +313,8 @@ const check = (label, cond, extra) => {
   check('intl checkin label is distinct from cn checkin',
         api.activityTaskLabel({task: 'checkin', realm: 'intl'}) === '国际版每日签到');
   check('accounts toolbar check-in buttons are renamed to 快捷签到',
-        page.includes('id="btnCheckin" onclick="doCheckin(this)" style="display:none">快捷签到</button>')
-        && page.includes('id="btnIntlCheckin" onclick="doIntlCheckin(this)" style="display:none">快捷签到</button>'));
+        /id="btnCheckin"[^>]*>快捷签到<\/button>/.test(page)
+        && /id="btnIntlCheckin"[^>]*>快捷签到<\/button>/.test(page));
   check('the history table is a data-cards table, so it collapses on a phone',
         modal.includes('<table class="data-cards activity-table">'));
   check('every filter control is in the modal',

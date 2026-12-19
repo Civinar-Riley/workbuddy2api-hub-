@@ -4261,11 +4261,17 @@ def _checkin(config, uid="", uids=None):
     uid_set = _normalize_uids(uids)
     results = []
     pending = []
+    skipped_disabled = 0
+    skipped_tasks_off = 0
     now = time.time()
     for acct in list(pool.accounts):
         if uid_set is not None and acct.uid not in uid_set:
             continue
         if acct.disabled:
+            skipped_disabled += 1
+            continue
+        if not getattr(acct, "tasks_enabled", True):
+            skipped_tasks_off += 1
             continue
         if acct.checked_in_today(now):
             results.append({"uid": acct.uid, "ok": True, "status": "already",
@@ -4285,11 +4291,16 @@ def _checkin(config, uid="", uids=None):
             results.append({"uid": acct.uid, "ok": False, "status": "failed", "message": str(exc)})
     invalidate_overview()
     ok_count = sum(1 for r in results if r.get("ok"))
+    skipped_total = skipped_disabled + skipped_tasks_off
+    message = "已检查 %d 个账号，其中 %d 个今日积分已到账" % (len(results), ok_count)
+    if skipped_total > 0:
+        message += "（另跳过 %d 个停用/任务关账号）" % skipped_total
     return {
         "ok": all(r.get("ok") for r in results) if results else True,
         "checked": ok_count,
         "total": len(results),
-        "message": "已检查 %d 个账号，其中 %d 个今日积分已到账" % (len(results), ok_count),
+        "message": message,
+        "skipped": {"disabled": skipped_disabled, "tasks_off": skipped_tasks_off, "total": skipped_total},
         "results": results,
     }
 

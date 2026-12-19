@@ -5700,6 +5700,19 @@ class AccountPool(object):
         self.apply_proxy_slots()
         return changed
 
+    def set_tasks_enabled_many(self, uids, tasks_enabled):
+        """Toggle tasks_enabled on the exact selected accounts without changing API enabled state."""
+        wanted = {str(uid) for uid in uids if uid}
+        changed = []
+        with self._lock:
+            for account in self.accounts:
+                if str(account.uid) not in wanted:
+                    continue
+                account.tasks_enabled = bool(tasks_enabled)
+                account.save(self.dir)
+                changed.append(account.uid)
+        return changed
+
     def set_group_enabled(self, group, enabled):
         """Enable/disable exactly the accounts carrying one non-empty group."""
         group = str(group or "").strip()

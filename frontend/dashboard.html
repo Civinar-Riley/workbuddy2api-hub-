@@ -3392,6 +3392,8 @@ if(!window.__NEXT_UI__ && defaultConsoleLayout) {
     '一次性 / 活动福利': 'One-time / event rewards',
     '国际版每日签到': 'Daily check-in (Global)',
     '快捷签到': 'Quick check-in',
+    '开启任务': 'Enable tasks',
+    '关闭任务': 'Disable tasks',
     '签到记录': 'Check-in log',
     '国际版每日活跃': 'Daily activity (Global)',
     '一键国际版活跃打卡': 'One-click Global activity check-in',
@@ -5312,6 +5314,8 @@ if(!window.__NEXT_UI__ && defaultConsoleLayout) {
     "一次性 / 活动福利": "一次性 / 活動福利",
     "国际版每日签到": "國際版每日簽到",
     "快捷签到": "快捷簽到",
+    "开启任务": "開啟任務",
+    "关闭任务": "關閉任務",
     "签到记录": "簽到記錄",
     "国际版每日活跃": "國際版每日活躍",
     "一键国际版活跃打卡": "一鍵國際版活躍打卡",
@@ -11762,7 +11766,7 @@ html[data-ui="next"] #codeartsAccountsSection #chooseCodeartsCols.is-custom{
         <button onclick="openCodeartsOauthModal()">+ 添加账号 (OAuth)</button>
       </div>
       <div class="tb-group">
-        <button class="sec" onclick="codeartsCheckinAll(this)">全员签到</button>
+        <button class="sec" onclick="codeartsCheckinAll(this)" title="有勾选时只签到勾选的账号，没有勾选时签到全部已启用且开启任务的账号">全员签到</button>
         <button class="sec" onclick="refreshCodeartsCredits(this)">刷新积分</button>
         <button class="sec" onclick="codeartsKeepalive(this)">保活</button>
         <button class="sec" onclick="loadCodeartsOverview(true)">刷新</button>
@@ -11906,8 +11910,8 @@ html[data-ui="next"] #codeartsAccountsSection #chooseCodeartsCols.is-custom{
     <button class="sec" onclick="openApiKeyModal()">+ API Key</button>
     <!-- 打卡按钮与「添加」同排：手机端靠右显示，不再单独占一行。 -->
     <div class="tb-group tb-checkin">
-    <button class="sec" id="btnCheckin" onclick="doCheckin(this)" style="display:none">快捷签到</button>
-    <button class="sec" id="btnIntlCheckin" onclick="doIntlCheckin(this)" style="display:none">快捷签到</button>
+    <button class="sec" id="btnCheckin" onclick="doCheckin(this)" style="display:none" title="有勾选时只签到勾选的账号，没有勾选时签到全部「任务开」的国内版账号">快捷签到</button>
+    <button class="sec" id="btnIntlCheckin" onclick="doIntlCheckin(this)" style="display:none" title="有勾选时只签到勾选的账号，没有勾选时签到全部「任务开」的国际版账号">快捷签到</button>
     </div>
     <div class="tb-group">
     <!-- 桌面客户端自 2026-09-24 起把 token 改成加密存储（$wbEncrypted 信封）。
@@ -11948,6 +11952,8 @@ html[data-ui="next"] #codeartsAccountsSection #chooseCodeartsCols.is-custom{
     <span class="tb-bulk-trio">
     <button class="sec" id="btnBulkEnable" onclick="setAll(true, this)" title="有勾选时只启用勾选的账号，没有勾选时启用当前筛选结果的全部账号">启用</button>
     <button class="sec" id="btnBulkDisable" onclick="setAll(false, this)" title="有勾选时只停用勾选的账号，没有勾选时停用当前筛选结果的全部账号">停用</button>
+    <button class="sec" id="btnBulkTasksOn" onclick="setAllTasks(true, this)" title="仅开启目标账号的任务参与开关（签到/成长任务等），不改变 API 启用/停用状态。有勾选时只处理勾选账号，没有勾选时处理当前筛选结果">开启任务</button>
+    <button class="sec" id="btnBulkTasksOff" onclick="setAllTasks(false, this)" title="仅关闭目标账号的任务参与开关，不改变 API 启用/停用状态。有勾选时只处理勾选账号，没有勾选时处理当前筛选结果">关闭任务</button>
     <button class="sec danger" id="btnBulkDelete" onclick="deleteAccounts(this)" title="有勾选时删除勾选的账号，没有勾选时删除当前筛选结果的全部账号；此操作不可撤销">删除</button>
     </span>
     <button class="sec" onclick="setCurrentGroup(true, this)">当前分组启用</button>
@@ -12163,8 +12169,8 @@ html[data-ui="next"] #codeartsAccountsSection #chooseCodeartsCols.is-custom{
         </select>
         <select id="activityTask" class="slot-select" onchange="loadActivityBoard()" aria-label="任务">
           <option value="">全部任务</option>
-          <option value="checkin">国内版签到</option>
-          <option value="daily_chat">国际版每日活跃</option>
+          <option value="checkin">每日签到</option>
+          <option value="daily_chat">历史国际版活跃（已下线）</option>
         </select>
         <select id="activityResult" class="slot-select" onchange="loadActivityBoard()" aria-label="结果">
           <option value="">全部结果</option>
@@ -12689,7 +12695,7 @@ html[data-ui="next"] #codeartsAccountsSection #chooseCodeartsCols.is-custom{
       <div id="creditGrantsSection">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px">
           <div>
-            <div style="font-size:12px;color:var(--dim)">各账号积分包的上游发放记录（每日活跃奖励、免费套餐、活动包…）。数据是最近一次「刷新积分」的快照，要更新的数字先点账号页的「一键刷新积分」。</div>
+            <div style="font-size:12px;color:var(--dim)">各账号积分包的上游发放记录（每日签到、历史每日活跃、免费套餐、活动包…）。数据是最近一次「刷新积分」的快照，要更新的数字先点账号页的「刷新积分」。</div>
             <div style="font-size:12px;color:var(--dim);margin-top:4px" id="creditGrantsSummary">-</div>
           </div>
           <button class="sec mini" onclick="loadCreditGrants(this)">刷新</button>
@@ -12821,7 +12827,7 @@ html[data-ui="next"] #codeartsAccountsSection #chooseCodeartsCols.is-custom{
         <div>
           <h2 class="tw-section-title">账号独立成一个页签 <em id="setAccountsSeparateState"></em></h2>
           <div class="tw-help">
-            关闭（默认）时，账号列表与「当前禁用」留在「网关与账号」页，位置与拆分前一致；开启后它们搬到独立的「账号」页，顶部页签变成 网关 → 账号 → 数据看板 → 智能体配置 → 设置 → 运行日志，网关页只剩网关自己的东西——账号多起来（国际版十几个）之后翻起来更短。两侧的区块与行为完全一样，只是分在哪一页；关闭后 ?tab=accounts 的书签会退回「网关与账号」页。
+            关闭（默认）时，账号列表与「当前禁用」留在「网关与账号」页，位置与拆分前一致；开启后它们搬到独立的「账号」页，顶部页签变成 网关 → 账号 → 数据看板 → 设置 → 运行日志，网关页只剩网关自己的东西——账号多起来（国际版十几个）之后翻起来更短。两侧的区块与行为完全一样，只是分在哪一页；关闭后 ?tab=accounts 的书签会退回「网关与账号」页。
           </div>
         </div>
         <div class="tw-form-actions">
@@ -16153,7 +16159,9 @@ async function refreshCodeartsCredits(btn){
 async function codeartsCheckinAll(btn){
   if(btn) btn.disabled = true;
   try{
-    const r = await postJSON("/codearts/accounts/checkin", {});
+    const picked = (typeof CODEARTS_SELECTED === 'object' && CODEARTS_SELECTED)
+      ? Object.keys(CODEARTS_SELECTED) : [];
+    const r = await postJSON("/codearts/accounts/checkin", picked.length ? {uids: picked} : {});
     toast((r && r.message) || "已发起签到", "ok");
     await loadCodeartsOverview(true);
   }catch(e){
@@ -19600,16 +19608,50 @@ function filterRealm(m){
   document.getElementById("fltCn").className = m === "cn" ? "active" : "";
   renderAccounts();
 }
+function _checkinSkippedInfo(r){
+  const s = (r && r.skipped && typeof r.skipped === 'object') ? r.skipped : {};
+  const tasksOff = Number(s.tasks_off || 0);
+  const ent = Number(s.enterprise || 0);
+  const apiKey = Number(s.api_key || 0);
+  const total = Number(s.total != null ? s.total : (tasksOff + ent + apiKey));
+  return {tasksOff, ent, apiKey, total};
+}
+function _checkinSkippedSuffix(r){
+  const sk = _checkinSkippedInfo(r);
+  const parts = [];
+  if(sk.tasksOff > 0) parts.push(sk.tasksOff + ' 个任务关');
+  if(sk.ent + sk.apiKey > 0) parts.push((sk.ent + sk.apiKey) + ' 个企业/Key');
+  return parts.length ? ('（另跳过 ' + parts.join('、') + '账号）') : '';
+}
+function _checkinEmptyMsg(r, realmLabel){
+  const sk = _checkinSkippedInfo(r);
+  if(sk.tasksOff > 0){
+    return '未执行签到：目标账号中有 ' + sk.tasksOff + ' 个已关闭「任务」开关（可在批量操作中点「开启任务」）';
+  }
+  if(sk.total > 0){
+    return '目标账号不支持签到（企业号 / API Key，共跳过 ' + sk.total + ' 个）';
+  }
+  return '未发现' + realmLabel + '账号';
+}
+function _checkinToolbarPayload(btn, realm){
+  const payload = {realm: realm};
+  const isToolbar = btn && (btn.id === 'btnCheckin' || btn.id === 'btnIntlCheckin');
+  if(isToolbar && typeof ACCOUNT_SELECTED !== 'undefined' && ACCOUNT_SELECTED && ACCOUNT_SELECTED.size > 0){
+    payload.uids = Array.from(ACCOUNT_SELECTED);
+  }
+  return payload;
+}
+
 async function doCheckin(btn){
   btn.disabled = true; const ot = btn.textContent; btn.textContent = "签到中...";
   try {
-    const r = await postJSON("/accounts/checkin", {});
+    const r = await postJSON("/accounts/checkin", _checkinToolbarPayload(btn, 'cn'));
     const res = r.results || [];
-    if(!res.length) toast("未发现国内版账号", "warn");
+    if(!res.length) toast(_checkinEmptyMsg(r, '国内版'), "warn");
     else {
       const fresh = res.some(x => x.ok && x.state !== 'already');
       const anyOk = res.some(x => x.ok);
-      toast("每日签到: " + res.map(checkinResultText).join("；"),
+      toast("每日签到: " + res.map(checkinResultText).join("；") + _checkinSkippedSuffix(r),
             fresh ? "ok" : (anyOk ? "info" : "warn"));
     }
     await refreshActiveRealm(); window.updateUI(); loadAccounts(); loadModels();
@@ -19621,15 +19663,15 @@ async function doIntlCheckin(btn){
   const ot = btn ? btn.textContent : '';
   if(btn){ btn.disabled = true; btn.textContent = '签到中...'; }
   try {
-    const r = await postJSON("/accounts/checkin", {realm: 'intl'});
+    const r = await postJSON("/accounts/checkin", _checkinToolbarPayload(btn, 'intl'));
     const res = r.results || [];
     let ok = false;
-    if(!res.length) toast("未发现国际版账号", "warn");
+    if(!res.length) toast(_checkinEmptyMsg(r, '国际版'), "warn");
     else {
       const fresh = res.some(x => x.ok && x.state !== 'already');
       const anyOk = res.some(x => x.ok);
       ok = fresh || anyOk;
-      toast("国际版签到: " + res.map(checkinResultText).join("；"),
+      toast("国际版签到: " + res.map(checkinResultText).join("；") + _checkinSkippedSuffix(r),
             fresh ? "ok" : (anyOk ? "info" : "warn"));
     }
     await refreshActiveRealm(); window.updateUI(); loadAccounts(); loadModels();
@@ -19637,87 +19679,6 @@ async function doIntlCheckin(btn){
     return ok;
   }catch(e){ toast("国际版签到失败: " + e.message, "bad"); return false; }
   finally { if(btn){ btn.disabled = false; btn.textContent = ot; } }
-}
-
-async function doDailyChat(btn){
-  btn.disabled = true; const ot = btn.textContent; btn.textContent = "打卡中...";
-  try {
-    const r = await postJSON("/accounts/daily-chat", {});
-    const res = r.results || [];
-    let ok = false;
-    if(!res.length) toast("未发现国际版账号", "warn");
-    else {
-      const summary = res.map(x => (x.nickname||x.uid.slice(0,6)) + ": " + (x.ok ? "活跃打卡成功" : (x.error||x.msg))).join("；");
-      ok = res.some(x => x.ok);
-      toast("每日活跃: " + summary, ok ? "ok" : "warn");
-    }
-    await refreshActiveRealm(); window.updateUI(); loadAccounts(); loadModels();
-    refreshActivityBoardOnTasks();
-    return ok;
-  }catch(e){ toast("打卡失败: " + e.message, "bad"); return false; }
-  finally { btn.disabled = false; btn.textContent = ot; }
-}
-
-/* 今天还没有活跃打卡记录的国际版账号。判定口径与「今日活跃打卡状态」卡片完全一致
- * （都用 activityStatusOf()），所以卡片上悬停看到的未打卡名单，就是下面按钮要打的那批。 */
-function pendingDailyChatAccounts(){
-  const all = window.ACCOUNTS || [];
-  return all.filter(a => a.realm === 'intl' && taskActive(a)).filter(a => {
-    const s = activityStatusOf(a);
-    return !(s.kind === 'ok' || s.kind === 'done');
-  });
-}
-
-// 卡片悬停提示：把未打卡账号逐个列出来，省得去账号页一个个比对。
-function pendingDailyChatTip(pending){
-  const MAX = 30;
-  const lines = pending.slice(0, MAX).map(a => '· ' + (a.nickname || String(a.uid || '').slice(0, 8)));
-  if(pending.length > MAX) lines.push('· …');
-  return '今日未打卡账号 (' + pending.length + ')：\n' + lines.join('\n');
-}
-
-/* 未活跃打卡一键打卡：只对今天还没打过卡的国际版账号补跑，名单交给服务端精确执行。
- * 全部已打卡时直接提示，不发请求——重复打卡不会多给积分，只会白烧账号额度。 */
-async function doDailyChatPending(btn){
-  const pending = pendingDailyChatAccounts();
-  if(!pending.length){ toast("国际版账号今天都已打卡", "ok"); return true; }
-  if(btn){ btn.disabled = true; }
-  const ot = btn ? btn.textContent : '';
-  if(btn) btn.textContent = "打卡中...";
-  try {
-    const r = await postJSON("/accounts/daily-chat", {uids: pending.map(a => String(a.uid))});
-    const res = r.results || [];
-    let ok = false;
-    if(!res.length) toast("未发现待打卡的国际版账号", "warn");
-    else {
-      const summary = res.map(x => (x.nickname||x.uid.slice(0,6)) + ": " + (x.ok ? "活跃打卡成功" : (x.error||x.msg))).join("；");
-      ok = res.some(x => x.ok);
-      toast("未活跃打卡: " + summary, ok ? "ok" : "warn");
-    }
-    await refreshActiveRealm(); window.updateUI(); loadAccounts(); loadModels();
-    refreshActivityBoardOnTasks();
-    return ok;
-  }catch(e){ toast("未活跃打卡失败: " + e.message, "bad"); return false; }
-  finally { if(btn){ btn.disabled = false; btn.textContent = ot; } }
-}
-
-/* 网页通道打卡：只建网页端会话（官方每日活跃只认网页端对话）。
- * 会真的起一次任务，所以先确认一次。 */
-async function doDailyChatWeb(btn){
-  if(!confirm('将为每个已启用的国际版账号各建一个网页端会话。\n\n这会真的起一次任务，用于计入官方「每日活跃」；活跃走免费模型（0.00x）。继续？')) return;
-  btn.disabled = true; const ot = btn.textContent; btn.textContent = "打卡中...";
-  try {
-    const r = await postJSON("/accounts/daily-chat-web", {});
-    const res = r.results || [];
-    if(!res.length) toast("未发现国际版账号", "warn");
-    else {
-      const summary = res.map(x => (x.nickname||x.uid.slice(0,6)) + ": " + (x.ok ? ("已建会话 " + (x.conversation||"")) : (x.error||"失败"))).join("；");
-      toast("网页通道打卡: " + summary, res.some(x => x.ok) ? "ok" : "warn");
-    }
-    await refreshActiveRealm(); window.updateUI(); loadAccounts(); loadModels();
-    refreshActivityBoardOnTasks();
-  }catch(e){ toast("网页通道打卡失败: " + e.message, "bad"); }
-  finally { btn.disabled = false; btn.textContent = ot; }
 }
 
 const fmt = n => (n ?? 0).toLocaleString('en-US');
@@ -22855,6 +22816,21 @@ async function setAll(enable, btn){
           + scope.uids.length + ' 个账号', 'ok');
   }catch(e){
     toast('批量操作失败: ' + e.message, 'bad');
+  }finally{
+    if(btn) btn.disabled = false;
+  }
+}
+async function setAllTasks(enable, btn){
+  const scope = acctScopeUids();
+  if(!scope.uids.length){ toast('当前没有可操作的账号', 'warn'); return; }
+  if(btn) btn.disabled = true;
+  try{
+    await postJSON('/accounts/set-all', {tasksEnabled: enable, uids: scope.uids});
+    await loadAccounts();
+    toast((enable ? '已开启' : '已关闭') + (scope.selected ? '勾选的 ' : '当前筛选的 ')
+          + scope.uids.length + ' 个账号的任务参与（不影响 API 启停）', 'ok');
+  }catch(e){
+    toast('批量任务开关失败: ' + e.message, 'bad');
   }finally{
     if(btn) btn.disabled = false;
   }
@@ -26812,20 +26788,6 @@ async function loadSettings(showToast, opts){
         dailyWebState.style.color = dailyWeb ? 'var(--accent2)' : 'var(--dim)';
       }
       // ① 时段：显式时段优先；留空时后端每天随机抽两个（间隔 12 小时）。
-      const scheduleCfg = (data.schedule && typeof data.schedule === 'object') ? data.schedule : {};
-      const dailyChatTimes = Array.isArray(scheduleCfg.daily_chat) ? scheduleCfg.daily_chat : [];
-      renderDailyChatTimes(dailyChatTimes);
-      const dailyChatEffective = Array.isArray(scheduleCfg.daily_chat_effective)
-        ? scheduleCfg.daily_chat_effective : [];
-      const dailyChatEffectiveEl = document.getElementById('setDailyChatEffective');
-      if(dailyChatEffectiveEl){
-        dailyChatEffectiveEl.textContent = dailyChatEffective.length
-          ? (dailyChatEffective.join(' / ') + (scheduleCfg.daily_chat_random ? '（随机）' : ''))
-          : '-';
-      }
-      // ② 候选模型：有序，第一个是首选。
-      const dailyChatPreferFlash = data.daily_chat_prefer_flash !== false;
-      applyDailyChatPreferFlash(dailyChatPreferFlash);
       const cnRewardsRandomInput = document.getElementById('setCnRewardsRandom');
       if(cnRewardsRandomInput && !cnRewardsRandomInput.disabled){
         cnRewardsRandomInput.checked = data.cn_rewards_random_enabled === true;
@@ -26836,72 +26798,6 @@ async function loadSettings(showToast, opts){
       if(dMaxEl) dMaxEl.value = String(data.checkin_delay_max != null ? data.checkin_delay_max : 8);
       const jitEl = document.getElementById('setCheckinJitterMinutes');
       if(jitEl) jitEl.value = String(data.checkin_jitter_minutes != null ? data.checkin_jitter_minutes : 0);
-      renderDailyChatModelList(Array.isArray(data.daily_chat_models) ? data.daily_chat_models : []);
-      // ③ 预算：单账号总预算、单轮上限、并发、建会话退避。
-      const dailyChatBudgetDefault = Number(data.daily_chat_budget_default || 600);
-      const dailyChatBudget = Number(data.daily_chat_budget != null
-        ? data.daily_chat_budget : dailyChatBudgetDefault);
-      const dailyChatBudgetInput = document.getElementById('setDailyChatBudget');
-      if(dailyChatBudgetInput){
-        dailyChatBudgetInput.value = String(dailyChatBudget);
-        dailyChatBudgetInput.max = String(Number(data.daily_chat_budget_max || 7200));
-      }
-      const dailyChatTurnDefault = Number(data.daily_chat_web_timeout_default || 120);
-      const dailyChatTurn = Number(data.daily_chat_web_timeout || dailyChatTurnDefault);
-      const dailyChatTurnInput = document.getElementById('setDailyChatTurnTimeout');
-      if(dailyChatTurnInput){
-        dailyChatTurnInput.value = String(dailyChatTurn);
-        dailyChatTurnInput.max = String(Number(data.daily_chat_web_timeout_max || 3600));
-      }
-      const dailyChatConcurrency = Number(data.daily_chat_web_concurrency || 1);
-      const dailyChatConcurrencyInput = document.getElementById('setDailyChatWebConcurrency');
-      if(dailyChatConcurrencyInput) dailyChatConcurrencyInput.value = String(dailyChatConcurrency);
-      // 建会话阶段失败的退避：0 表示不退避，所以不能用 || 兜底。
-      const dailyChatBackoffDefault = Number(
-        data.daily_chat_web_retry_backoff_default != null
-          ? data.daily_chat_web_retry_backoff_default : 5);
-      const dailyChatBackoff = Number(
-        data.daily_chat_web_retry_backoff != null
-          ? data.daily_chat_web_retry_backoff : dailyChatBackoffDefault);
-      const dailyChatBackoffInput = document.getElementById('setDailyChatWebRetryBackoff');
-      if(dailyChatBackoffInput){
-        dailyChatBackoffInput.value = String(dailyChatBackoff);
-        dailyChatBackoffInput.max = String(Number(data.daily_chat_web_retry_backoff_max || 60));
-      }
-      const dailyChatCatchup = data.daily_chat_startup_catchup !== false;
-      const dailyChatCatchupInput = document.getElementById('setDailyChatStartupCatchup');
-      if(dailyChatCatchupInput) dailyChatCatchupInput.checked = dailyChatCatchup;
-      const dailyChatCatchupState = document.getElementById('setDailyChatStartupCatchupState');
-      if(dailyChatCatchupState){
-        dailyChatCatchupState.textContent = dailyChatCatchup ? '(已启用)' : '(关闭)';
-        dailyChatCatchupState.style.color = dailyChatCatchup ? 'var(--accent2)' : 'var(--dim)';
-      }
-      const dailyChatActivityFallback = data.daily_chat_web_fallback_activity === true;
-      const dailyChatActivityFallbackInput = document.getElementById('setDailyChatActivityFallback');
-      if(dailyChatActivityFallbackInput) dailyChatActivityFallbackInput.checked = dailyChatActivityFallback;
-      const dailyChatActivityFallbackState = document.getElementById('setDailyChatActivityFallbackState');
-      if(dailyChatActivityFallbackState){
-        dailyChatActivityFallbackState.textContent = dailyChatActivityFallback ? '(已启用)' : '(关闭)';
-        dailyChatActivityFallbackState.style.color = dailyChatActivityFallback ? 'var(--accent2)' : 'var(--dim)';
-      }
-      const dailyWebRandomPrompt = data.daily_chat_web_random_prompt === true;
-      const dailyWebRandomPromptInput = document.getElementById('setDailyChatRandomPrompt');
-      if(dailyWebRandomPromptInput) dailyWebRandomPromptInput.checked = dailyWebRandomPrompt;
-      PROMPT_PICKER_BUILTIN = Array.isArray(data.daily_chat_web_builtin_prompts)
-        ? data.daily_chat_web_builtin_prompts.slice() : [];
-      window.DAILY_CHAT_PROMPTS_STORED = Array.isArray(data.daily_chat_web_prompts)
-        ? data.daily_chat_web_prompts.slice() : [];
-      updatePromptPickerState();
-      const dailyWebRandomPromptState = document.getElementById('setDailyChatRandomPromptState');
-      if(dailyWebRandomPromptState){
-        dailyWebRandomPromptState.textContent = dailyWebRandomPrompt
-          ? ('已启用 · ' + (window.DAILY_CHAT_PROMPTS_STORED.length
-              ? window.DAILY_CHAT_PROMPTS_STORED.length + ' 条候选'
-              : '默认全部内置 300 条'))
-          : '(未启用 · 固定发 Hi)';
-        dailyWebRandomPromptState.style.color = dailyWebRandomPrompt
-          ? 'var(--accent2)' : 'var(--dim)';
-      }
       const promptCfg = (data.prompt && typeof data.prompt === 'object') ? data.prompt : {};
       const promptMode = ['passthrough', 'append', 'custom'].indexOf(promptCfg.mode) >= 0
         ? promptCfg.mode : 'passthrough';

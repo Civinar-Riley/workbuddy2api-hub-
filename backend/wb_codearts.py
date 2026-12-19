@@ -4047,17 +4047,17 @@ def _checkin_account(acct, timeout=30.0):
 _AUTO_CHECKIN_SUPPRESS = threading.local()
 
 
-def checkin(config, uid=""):
+def checkin(config, uid="", uids=None):
     """手动签到入口（面板按钮 / `/codearts/accounts/checkin`）。"""
     depth = getattr(_AUTO_CHECKIN_SUPPRESS, "depth", 0)
     _AUTO_CHECKIN_SUPPRESS.depth = depth + 1
     try:
-        return _checkin(config, uid)
+        return _checkin(config, uid, uids=uids)
     finally:
         _AUTO_CHECKIN_SUPPRESS.depth = depth
 
 
-def _checkin(config, uid=""):
+def _checkin(config, uid="", uids=None):
     pool = pool_for(config["accounts_dir"])
     if uid:
         acct = pool.get(uid)
@@ -4065,11 +4065,21 @@ def _checkin(config, uid=""):
             raise CodeArtsNotFound("account not found")
         _ensure_token(acct)
         return checkin_account(acct)
+    uid_set = ({str(u).strip() for u in uids if str(u).strip()}
+               if isinstance(uids, list) and uids else None)
     results = []
     pending = []
+    skipped_disabled = 0
+    skipped_tasks_off = 0
     now = time.time()
     for acct in list(pool.accounts):
+        if uid_set is not None and acct.uid not in uid_set:
+            continue
         if acct.disabled:
+            skipped_disabled += 1
+            continue
+        if not getattr(acct, "tasks_enabled", True):
+            skipped_tasks_off += 1
             continue
         if acct.checked_in_today(now):
             results.append({"uid": acct.uid, "ok": True, "already": True,
@@ -4088,9 +4098,14 @@ def _checkin(config, uid=""):
         except CodeArtsError as exc:
             results.append({"uid": acct.uid, "ok": False, "message": str(exc)})
     total = sum(float(r.get("credits") or 0) for r in results)
+    skipped_total = skipped_disabled + skipped_tasks_off
+    message = "已处理 %d 个账号，共领取 %g 积分" % (len(results), total)
+    if skipped_total > 0:
+        message += "（另跳过 %d 个停用/任务关账号）" % skipped_total
     return {"ok": all(r.get("ok") for r in results) if results else True,
             "credits": total,
-            "message": "已处理 %d 个账号，共领取 %g 积分" % (len(results), total),
+            "message": message,
+            "skipped": {"disabled": skipped_disabled, "tasks_off": skipped_tasks_off, "total": skipped_total},
             "results": results}
 
 
