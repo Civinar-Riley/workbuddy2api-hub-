@@ -898,6 +898,59 @@ class RaccoonNativeTests(unittest.TestCase):
         self.assertEqual(explicit.get("raccoon_thinking_level"), "level_2")
         self.assertNotIn("reasoning_effort", explicit)
 
+    def test_raccoon_no_disable_and_level_4_mapping(self):
+        import wb_provider_catalog
+        cfg = R.save_config(self.accounts_dir, {"enabled": True})
+        # Known can_disable=false model must fall back to lowest non-off level (level_1).
+        for effort in ("off", "none"):
+            body, _ = R.build_chat_body({
+                "model": "sn-minimax-m4",
+                "messages": [{"role": "user", "content": "hi"}],
+                "reasoning_effort": effort,
+            }, config=cfg)
+            self.assertEqual(body.get("raccoon_thinking_level"), "level_1")
+        glm_disabled, _ = R.build_chat_body({
+            "model": "sn-glm-5-4",
+            "messages": [{"role": "user", "content": "hi"}],
+            "thinking": {"type": "disabled"},
+        }, config=cfg)
+        self.assertEqual(glm_disabled.get("raccoon_thinking_level"), "level_1")
+
+        # Catalog metadata with rawLevels containing level_4 and level_5 maps high->level_4, max->level_5.
+        wb_provider_catalog.save_models(
+            os.path.join(self.accounts_dir, "raccoon"),
+            "rc-meta",
+            ["sn-minimax-m4"],
+            metadata={
+                "sn-minimax-m4": {
+                    "supportsReasoning": True,
+                    "reasoning": {
+                        "canDisableThinking": False,
+                        "supportedEfforts": ["low", "medium", "high", "max"],
+                        "rawLevels": ["level_1", "level_3", "level_4", "level_5"],
+                    },
+                }
+            },
+        )
+        b_high, _ = R.build_chat_body({
+            "model": "sn-minimax-m4",
+            "messages": [{"role": "user", "content": "hi"}],
+            "reasoning_effort": "high",
+        }, config=cfg)
+        self.assertEqual(b_high.get("raccoon_thinking_level"), "level_4")
+        b_max, _ = R.build_chat_body({
+            "model": "sn-minimax-m4",
+            "messages": [{"role": "user", "content": "hi"}],
+            "reasoning_effort": "max",
+        }, config=cfg)
+        self.assertEqual(b_max.get("raccoon_thinking_level"), "level_5")
+        b_exp_off, _ = R.build_chat_body({
+            "model": "sn-minimax-m4",
+            "messages": [{"role": "user", "content": "hi"}],
+            "raccoon_thinking_level": "off",
+        }, config=cfg)
+        self.assertEqual(b_exp_off.get("raccoon_thinking_level"), "level_1")
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

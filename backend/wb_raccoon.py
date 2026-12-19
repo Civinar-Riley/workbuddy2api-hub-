@@ -2707,6 +2707,17 @@ _EFFORT_TO_RACCOON_LEVEL = {
 }
 
 
+_RACCOON_NO_DISABLE_MODELS = frozenset({
+    "raccoon-090dd3",
+    "raccoon-19b265",
+    "raccoon-405a1c",
+    "sn-minimax-m4",
+    "sn-glm-5-4",
+    "sn-kimi-k3-1-pro",
+    "sn-glm-5-3-flash",
+})
+
+
 def _parse_raccoon_thinking(params):
     """解析小浣熊模型目录 params.raccoon_thinking 能力与档位。"""
     if not isinstance(params, dict):
@@ -2719,10 +2730,15 @@ def _parse_raccoon_thinking(params):
     can_disable = rt.get("can_disable", True) is not False
     default_level = str(rt.get("default_level") or "").strip().lower()
     efforts = []
+    raw_levels = []
     seen = set()
+    seen_raw = set()
     for item in (rt.get("display_levels") or []):
         val = item.get("value") if isinstance(item, dict) else item
         raw = str(val or "").strip().lower()
+        if raw and raw not in seen_raw:
+            seen_raw.add(raw)
+            raw_levels.append(raw)
         eff = _RACCOON_LEVEL_TO_EFFORT.get(raw)
         if eff and eff not in seen:
             seen.add(eff)
@@ -2736,14 +2752,52 @@ def _parse_raccoon_thinking(params):
         "default_level": default_level,
         "default_effort": default_effort,
         "efforts": efforts,
+        "raw_levels": raw_levels,
     }
 
 
-def _apply_raccoon_thinking_level(body):
+def _resolve_raccoon_thinking_meta(model, accounts_dir=None):
+    """读取模型的小浣熊思考能力元数据（can_disable, raw_levels），缺目录时用已知模型兜底。"""
+    mid = str(model or "").strip().lower()
+    can_disable = mid not in _RACCOON_NO_DISABLE_MODELS
+    raw_levels = []
+    if mid and accounts_dir:
+        try:
+            folder = os.path.join(accounts_dir, "raccoon")
+            cat_path = os.path.join(folder, "provider-catalog.json")
+            if os.path.isfile(cat_path):
+                with open(cat_path, "r", encoding="utf-8") as fh:
+                    doc = json.load(fh)
+                meta = ((doc.get("metadata") or {}).get(mid) or {}) if isinstance(doc, dict) else {}
+                reasoning = meta.get("reasoning") if isinstance(meta.get("reasoning"), dict) else {}
+                if "canDisableThinking" in reasoning and reasoning["canDisableThinking"] is not None:
+                    can_disable = bool(reasoning["canDisableThinking"])
+                if isinstance(reasoning.get("rawLevels"), list):
+                    raw_levels = [str(x).strip().lower() for x in reasoning["rawLevels"] if str(x or "").strip()]
+        except (OSError, TypeError, ValueError):
+            pass
+    return can_disable, raw_levels
+
+
+def _lowest_raccoon_level(raw_levels):
+    for lvl in raw_levels:
+        if lvl and lvl not in ("off", "none", "disabled", "false"):
+            return lvl
+    return "level_1"
+
+
+def _apply_raccoon_thinking_level(body, *, model="", accounts_dir=None):
     """将标准 reasoning_effort / thinking 映射为小浣熊私有字段 raccoon_thinking_level。"""
+    can_disable, raw_levels = _resolve_raccoon_thinking_meta(
+        model or body.get("model"), accounts_dir=accounts_dir
+    )
     explicit = body.get("raccoon_thinking_level")
     if isinstance(explicit, str) and explicit.strip():
-        body["raccoon_thinking_level"] = explicit.strip()
+        lvl = explicit.strip().lower()
+        if lvl in ("off", "none", "disabled", "false") and not can_disable:
+            body["raccoon_thinking_level"] = _lowest_raccoon_level(raw_levels)
+        else:
+            body["raccoon_thinking_level"] = explicit.strip()
     else:
         raw_effort = body.get("reasoning_effort") or body.get("reasoningEffort")
         if not raw_effort and isinstance(body.get("reasoning"), dict):
@@ -2755,8 +2809,14 @@ def _apply_raccoon_thinking_level(body):
             elif t_type == "enabled":
                 raw_effort = "medium"
         if isinstance(raw_effort, str) and raw_effort.strip():
-            mapped = _EFFORT_TO_RACCOON_LEVEL.get(raw_effort.strip().lower())
+            eff_key = raw_effort.strip().lower()
+            if eff_key == "high" and "level_4" in raw_levels and "level_5" in raw_levels:
+                mapped = "level_4"
+            else:
+                mapped = _EFFORT_TO_RACCOON_LEVEL.get(eff_key)
             if mapped:
+                if mapped == "off" and not can_disable:
+                    mapped = _lowest_raccoon_level(raw_levels)
                 body["raccoon_thinking_level"] = mapped
     for k in ("reasoning_effort", "reasoningEffort", "reasoning", "thinking"):
         body.pop(k, None)
@@ -2831,6 +2891,8 @@ def _normalize_catalog_entry(entry, category="", default_id=""):
     if rt:
         item["reasoning_efforts"] = rt["efforts"]
         item["reasoning_can_disable"] = rt["can_disable"]
+        if rt.get("raw_levels"):
+            item["reasoning_raw_levels"] = rt["raw_levels"]
         if rt["default_effort"]:
             item["reasoning_default_effort"] = rt["default_effort"]
     return item
@@ -2895,6 +2957,8 @@ def fetch_models(acct, cfg=None, timeout=20.0):
                         r_meta["defaultEffort"] = item["reasoning_default_effort"]
                     if "reasoning_can_disable" in item:
                         r_meta["canDisableThinking"] = bool(item["reasoning_can_disable"])
+                    if item.get("reasoning_raw_levels"):
+                        r_meta["rawLevels"] = list(item["reasoning_raw_levels"])
                     if r_meta:
                         meta["reasoning"] = r_meta
                 metadata[mid.lower()] = meta
@@ -3127,7 +3191,7 @@ def build_chat_body(payload, config=None):
     wb_settings.apply_model_reasoning_effort(
         body, body["model"], accounts_dir=accounts_dir
     )
-    _apply_raccoon_thinking_level(body)
+    _apply_raccoon_thinking_level(body, model=body["model"], accounts_dir=accounts_dir)
     for _marker in [k for k in body if str(k).startswith("_")]:
         body.pop(_marker, None)
     for _hint in wb_identity.CLIENT_ONLY_CHAT_FIELDS:

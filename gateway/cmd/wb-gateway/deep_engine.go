@@ -131,24 +131,34 @@ func (p *deepPolicy) current() bool {
 	return hex.EncodeToString(sum[:]) == p.Digest
 }
 func (d *deepEngine) install(p *deepPolicy) bool {
-	if !p.current() || (!d.standalone && (p.Settings == "" || p.ValidUntil == 0)) {
-		return false
+	return d.installWithReason(p) == ""
+}
+
+func (d *deepEngine) installWithReason(p *deepPolicy) string {
+	if !p.current() {
+		return "policy expired or digest mismatch"
+	}
+	if !d.standalone && (p.Settings == "" || p.ValidUntil == 0) {
+		return "missing settings path or valid_until"
 	}
 	for _, s := range p.Deny {
 		_, _, e := net.ParseCIDR(s)
 		if e != nil && net.ParseIP(s) == nil {
-			return false
+			return "invalid deny IP/CIDR"
 		}
 	}
 	if d.resident && p.AccountsDir != "" && p.local == nil {
 		p.local = newAutonomy(p.AccountsDir)
 		p.local.capture(p)
 		if !p.current() {
-			return false
+			return "autonomy snapshot rejected"
 		}
 	}
-	if !p.Guards.valid() || d.loadCreditSpend(p) != nil {
-		return false
+	if !p.Guards.valid() {
+		return "invalid credit guard policy"
+	}
+	if d.loadCreditSpend(p) != nil {
+		return "credit spend unavailable"
 	}
 	if d.pool == nil {
 		// Policy-only engines have no waiters.
@@ -156,7 +166,7 @@ func (d *deepEngine) install(p *deepPolicy) bool {
 	} else {
 		d.pool.Publish(func() { d.policy.Store(p) })
 	}
-	return true
+	return ""
 }
 func (p *deepPolicy) denied(addr string) bool {
 	host, _, e := net.SplitHostPort(addr)
@@ -428,7 +438,19 @@ func (g *gateway) deepRequest(w http.ResponseWriter, r *http.Request, routeName 
 	initialModel := model
 	initialAlias := p.Aliases[strings.ToLower(requested)]
 	load := func() (dispatch.Config, dispatch.Input, error) {
+		retriedStale := false
+	rebuild:
 		latest := d.policy.Load()
+		if latest == p && !p.current() {
+			if !retriedStale && g.panel != nil {
+				retriedStale = true
+				g.panel.watcher.reload(time.Now())
+				latest = d.policy.Load()
+			}
+			if !latest.current() {
+				return dispatch.Config{}, dispatch.Input{}, dispatch.ErrPolicyUpdating
+			}
+		}
 		if latest != p {
 			// Rebuild all admission checks when settings change while waiting. Never
 			// reinterpret an already parsed model as a different alias or route.
@@ -494,7 +516,19 @@ func (g *gateway) deepRequest(w http.ResponseWriter, r *http.Request, routeName 
 			cfg.Accounts = append(cfg.Accounts, a)
 		}
 		if p.local != nil {
+			beforeFilter := len(cfg.Accounts)
 			cfg = p.local.filter(p, cfg)
+			if beforeFilter > 0 && len(cfg.Accounts) == 0 {
+				if !retriedStale && g.panel != nil {
+					retriedStale = true
+					if g.panel.watcher.reload(time.Now()) {
+						if newP := d.policy.Load(); newP != p && newP.current() {
+							goto rebuild
+						}
+					}
+				}
+				return dispatch.Config{}, dispatch.Input{}, dispatch.ErrPolicyUpdating
+			}
 			cfg.Accounts, err = d.dailyAllowed(p, cfg.Accounts, model)
 			if err != nil {
 				return dispatch.Config{}, dispatch.Input{}, errors.New("daily usage unavailable")
@@ -581,6 +615,12 @@ func (g *gateway) deepRequest(w http.ResponseWriter, r *http.Request, routeName 
 			}
 			if code < 400 || code > 599 {
 				code = 503
+			}
+			var hourlyErr *dispatch.HourlyLimitError
+			if errors.As(err, &hourlyErr) {
+				waitSec := max(1, int(math.Ceil(hourlyErr.RetryAfter.Seconds())))
+				reject(429, fmt.Sprintf("hourly limit reached (retry after %ds)", waitSec))
+				return
 			}
 			var coolErr *dispatch.CooldownError
 			if errors.As(err, &coolErr) {

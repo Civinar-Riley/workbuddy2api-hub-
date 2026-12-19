@@ -116,7 +116,11 @@ func (g *gateway) deepProvider(w http.ResponseWriter, r *http.Request, account d
 	if route == "embeddings" {
 		payload, err = providerEmbeddingBody(model, body)
 	} else {
-		payload, err = providerChatBodyPlan(realm, route, model, body, responsePlan)
+		accountsDir := ""
+		if policy != nil {
+			accountsDir = policy.AccountsDir
+		}
+		payload, err = providerChatBodyPlanForDir(realm, route, model, accountsDir, body, responsePlan)
 	}
 	if err != nil {
 		return nil, 400, err
