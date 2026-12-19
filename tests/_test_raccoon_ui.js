@@ -93,6 +93,20 @@ const showAt = html.indexOf('#codeartsAccountsSection #chooseCodeartsCols{displa
 assert.ok(
   hideAt >= 0 && mediaAt > hideAt && showAt > mediaAt && mediaCloseAt > showAt,
   '小浣熊 / CodeArts「显示列」按钮应在 @media (min-width:641px) 内才显示');
+assert.ok(
+  html.includes('.a2-row-actions,.a2-popover{display:none}')
+  && html.includes('id="a2RowMenu"')
+  && html.includes('id="a2AcctEditDialog"')
+  && html.includes('html[data-ui="next"] #accounts table.account-cards col.acct-col-actions')
+  && html.includes('width:136px!important'),
+  '精简操作列样式或浮层菜单/编辑弹窗缺失');
+assert.ok(
+  script.includes("a2OpenRowMenu(event, &quot;")
+  && script.includes("a2OpenRowMenu(event, \\'")
+  && script.includes("\\'codearts\\'")
+  && script.includes("\\'raccoon\\'")
+  && script.includes('&quot;workbuddy&quot;'),
+  '三渠道应统一接入 a2OpenRowMenu 精简操作列');
 assert.ok(script.includes('hourly_limit: Math.max(0, Math.min(50'), '保存小浣熊设置未提交 hourly_limit');
 assert.ok(script.includes('num("setRaccoonHourlyLimit", cfg.hourly_limit, 40)'), '设置页未回填 hourly_limit');
 assert.ok(html.includes('<option value="cooling">冷却中</option>'), '状态筛选缺少「冷却中」');

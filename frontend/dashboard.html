@@ -10977,6 +10977,104 @@ footer .log-path summary{cursor:pointer;color:var(--accent)}
   html[data-ui="next"] #codeartsAccountsSection #chooseCodeartsCols.is-custom{
     background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
 }
+/* 账号表精简操作列（开关 + 主按钮 + ⋯ 更多菜单，仅作用于现代 UI，保留原版样式与经典布局） */
+.a2-row-actions,.a2-popover{display:none}
+html[data-ui="next"] #accounts .acct-actions-col,
+html[data-ui="next"] #codeartsAccounts .acct-actions-col,
+html[data-ui="next"] #raccoonAccounts .acct-actions-col{display:none!important}
+html[data-ui="next"] #accounts .a2-row-actions,
+html[data-ui="next"] #codeartsAccounts .a2-row-actions,
+html[data-ui="next"] #raccoonAccounts .a2-row-actions{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;
+}
+html[data-ui="next"] .a2-switch-btn{
+  position:relative;width:32px!important;height:18px!important;min-height:0!important;
+  padding:0!important;border-radius:999px!important;border:0!important;
+  background:rgba(120,120,128,.34)!important;cursor:pointer;flex:0 0 32px;
+  transition:background .15s ease;box-shadow:none!important;
+}
+html[data-ui="next"] .a2-switch-btn::after{
+  content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;
+  border-radius:50%;background:#ffffff;box-shadow:0 1px 2px rgba(0,0,0,.22);
+  transition:transform .15s ease;
+}
+html[data-ui="next"] .a2-switch-btn.is-on{background:var(--accent2)!important}
+html[data-ui="next"] .a2-switch-btn.is-on::after{transform:translateX(14px)}
+html[data-ui="next"] .a2-row-actions button.mini:not(.a2-more-btn){
+  display:inline-flex;align-items:center;justify-content:center;
+  height:26px;min-height:26px!important;padding:0 9px!important;
+  font-size:11.5px!important;line-height:1;white-space:nowrap;
+}
+html[data-ui="next"] .a2-more-btn{
+  display:inline-flex;align-items:center;justify-content:center;
+  width:26px;height:26px;min-height:26px!important;padding:0!important;
+  border-radius:7px!important;font-size:14px!important;line-height:1;
+}
+@media (min-width:641px){
+  html[data-ui="next"] #accounts table.account-cards col.acct-col-actions,
+  html[data-ui="next"] #codeartsAccounts table.codearts-table col.cc-actions,
+  html[data-ui="next"] #raccoonAccounts table.account-cards col.rc-actions{width:136px!important}
+  html[data-ui="next"] #accounts table.account-cards th:last-child,
+  html[data-ui="next"] #accounts table.account-cards td.acct-actions,
+  html[data-ui="next"] #codeartsAccounts table.codearts-table th:last-child,
+  html[data-ui="next"] #codeartsAccounts table.codearts-table td.cc-actions,
+  html[data-ui="next"] #raccoonAccounts table.account-cards th:last-child,
+  html[data-ui="next"] #raccoonAccounts table.account-cards td.acct-actions{
+    min-width:136px!important;width:136px!important;text-align:center;
+  }
+}
+html[data-ui="next"] .a2-popover:not([hidden]){
+  display:block;position:fixed;z-index:480;min-width:210px;max-width:280px;
+  padding:6px;border-radius:12px;background:var(--panel);border:1px solid var(--line);
+  box-shadow:var(--shadow-md);color:var(--fg);font-size:12.5px;
+}
+.a2-pop-sec-title{padding:5px 8px 3px;font-size:11px;font-weight:600;color:var(--dim)}
+.a2-pop-item{
+  appearance:none;width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:6px 9px;border:0;border-radius:8px;background:transparent;color:var(--fg);
+  font:inherit;font-size:12.5px;text-align:left;cursor:pointer;
+}
+.a2-pop-item:hover{background:var(--panel2)}
+.a2-pop-item.danger{color:var(--bad)}
+.a2-pop-item.danger:hover{background:var(--bad-soft)}
+.a2-pop-sep{height:1px;margin:4px 4px;background:var(--line)}
+.a2-pop-pills{display:flex;align-items:center;gap:4px;padding:4px 8px 6px}
+.a2-pop-pills button{
+  flex:1;height:26px;min-height:26px;padding:0 6px;border-radius:7px;
+  border:1px solid var(--line);background:var(--panel2);color:var(--dim);
+  font:inherit;font-size:11.5px;font-weight:600;cursor:pointer;
+  display:inline-flex;align-items:center;justify-content:center;
+}
+.a2-pop-pills button.active{background:var(--accent);border-color:var(--accent);color:#fff}
+#a2AcctEditDialog{
+  background:var(--panel);color:var(--fg);border:1px solid var(--line);box-shadow:var(--shadow-md);
+  border-radius:16px;width:min(460px,94vw);max-height:86dvh;padding:18px 20px;margin:8vh auto auto;box-sizing:border-box;
+}
+#a2AcctEditDialog::backdrop{background:var(--overlay-mask);backdrop-filter:blur(3px)}
+#a2AcctEditDialog h2{margin:0;font-size:16px}
+.a2-edit-grid{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin:14px 0}
+.a2-edit-field{display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(--dim)}
+.a2-edit-field.is-full{grid-column:1 / -1}
+.a2-edit-field input:not([type="checkbox"]),
+.a2-edit-field select{
+  height:32px;padding:0 10px;border-radius:9px;border:1px solid var(--line);
+  background:var(--panel2);color:var(--fg);font:inherit;font-size:12.5px;
+}
+.a2-seg-track{
+  display:inline-flex;align-items:center;gap:2px;padding:3px;
+  background:var(--panel3);border:1px solid var(--line);border-radius:10px;
+}
+.a2-seg-btn{
+  appearance:none;border:0;background:transparent;color:var(--dim);
+  font:inherit;font-size:12px;font-weight:550;padding:5px 12px;border-radius:7px;cursor:pointer;
+}
+.a2-seg-btn:hover{color:var(--fg)}
+.a2-seg-btn.active{background:var(--panel);color:var(--fg);font-weight:650;box-shadow:var(--shadow-sm)}
+.a2-edit-check{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--fg);cursor:pointer}
+.a2-edit-foot{
+  display:flex;align-items:center;justify-content:flex-end;gap:8px;
+  margin-top:14px;padding-top:12px;border-top:1px solid var(--line);
+}
 </style>
 </head>
 <body>
@@ -15995,7 +16093,14 @@ function renderCodeartsAccounts(r){
       '<button class="sec mini" onclick="codeartsAccountAction(\'delete\',\'' + uidSafe + '\')">删除</button>',
     ];
     const actionsHtml = '<div class="acct-actions-col"><div class="acct-actions-row">' + row1.join("")
-      + '</div><div class="acct-actions-row">' + row2.join("") + '</div></div>';
+      + '</div><div class="acct-actions-row">' + row2.join("") + '</div></div>'
+      + '<div class="a2-row-actions">'
+      +   '<button type="button" class="a2-switch-btn' + (!a.disabled ? ' is-on' : '') + '" role="switch" aria-checked="' + (!a.disabled ? 'true' : 'false') + '" onclick="codeartsAccountAction(\'' + (a.disabled ? 'enable' : 'disable') + '\',\'' + uidSafe + '\')" title="' + (!a.disabled ? '点击停用账号' : '点击启用账号') + '" aria-label="' + (!a.disabled ? '停用账号' : '启用账号') + '"></button>'
+      +   (a.needs_relogin
+            ? '<button type="button" class="sec danger mini" onclick="codeartsRelogin(\'' + uidSafe + '\')" title="凭证已失效，点击重新登录">重登</button>'
+            : '<button type="button" class="sec mini" onclick="codeartsAccountAction(\'test\',\'' + uidSafe + '\')">测试</button>')
+      +   '<button type="button" class="sec mini a2-more-btn" aria-haspopup="menu" aria-label="更多账号操作" title="重新登录 / 签到 / 清冷却 / 积分明细 / 备注 / 删除" onclick="a2OpenRowMenu(event, \'' + uidSafe + '\', \'codearts\')">⋯</button>'
+      + '</div>';
     const checked = CODEARTS_SELECTED[a.uid] ? ' checked' : '';
     html += '<tr><td class="acct-check" style="text-align:center">'
       + '<input type="checkbox" class="acct-sel"' + checked
@@ -16893,6 +16998,13 @@ function raccoonAccountRowHtml(a){
   const actionsHtml = '<div class="acct-actions-col">'
     + '<div class="acct-actions-row">' + row1.join('') + '</div>'
     + '<div class="acct-actions-row">' + row2.join('') + '</div>'
+    + '</div>'
+    + '<div class="a2-row-actions">'
+    +   '<button type="button" class="a2-switch-btn' + (!a.disabled ? ' is-on' : '') + '" role="switch" aria-checked="' + (!a.disabled ? 'true' : 'false') + '" onclick="raccoonAccountAction(\'' + (a.disabled ? 'enable' : 'disable') + '\',\'' + uidSafe + '\')" title="' + (!a.disabled ? '点击停用账号' : '点击启用账号') + '" aria-label="' + (!a.disabled ? '停用账号' : '启用账号') + '"></button>'
+    +   (a.needs_relogin
+          ? '<button type="button" class="sec danger mini" onclick="raccoonRelogin(\'' + uidSafe + '\')" title="凭证已失效，点击重新登录">重登</button>'
+          : '<button type="button" class="sec mini" onclick="raccoonAccountAction(\'test\',\'' + uidSafe + '\')">测试</button>')
+    +   '<button type="button" class="sec mini a2-more-btn" aria-haspopup="menu" aria-label="更多账号操作" title="重新登录 / 探测 / 清冷却 / 绑设备 / 导出 / 删除" onclick="a2OpenRowMenu(event, \'' + uidSafe + '\', \'raccoon\')">⋯</button>'
     + '</div>';
   return '<tr>'
     + '<td class="acct-check" style="text-align:center">'
@@ -21324,6 +21436,13 @@ function accountRow(a){
     +     '</div>'
     +     '<button class="danger mini" onclick="deleteAccount(&quot;' + uidAttr + '&quot;,&quot;' + nameAttr + '&quot;, this)">删除</button>'
     +   '</div>'
+    + '</div>'
+    + '<div class="a2-row-actions">'
+    +   '<button type="button" class="a2-switch-btn' + (a.enabled ? ' is-on' : '') + '" role="switch" aria-checked="' + (a.enabled ? 'true' : 'false') + '" onclick="toggleAccount(&quot;' + uidAttr + '&quot;,' + (!a.enabled) + ', this)" title="' + (a.enabled ? '点击停用账号' : '点击启用账号') + '" aria-label="' + (a.enabled ? '停用账号' : '启用账号') + '"></button>'
+    +   (isTokenBad
+          ? '<button type="button" class="sec danger mini" onclick="openLoginModal(&quot;' + realmAttr + '&quot;)" title="凭证已失效，点击重新扫码授权">重登</button>'
+          : '<button type="button" class="sec mini" onclick="testAccount(&quot;' + uidAttr + '&quot;, this)">测试</button>')
+    +   '<button type="button" class="sec mini a2-more-btn" aria-haspopup="menu" aria-label="更多账号操作" title="编辑参数 / 刷新凭证 / 切换身份 / 导出 / 删除" onclick="a2OpenRowMenu(event, &quot;' + uidAttr + '&quot;, &quot;workbuddy&quot;)">⋯</button>'
     + '</div>'
     + '</td></tr>'
     + alertRows;
@@ -31058,6 +31177,7 @@ async function saveApiKeys(btn){
 }
 
 let PROXY_SLOTS = [];
+window._getProxySlots = function(){ return Array.isArray(PROXY_SLOTS) ? PROXY_SLOTS : []; };
 /* 编辑器里有未保存改动时为 true（issue #79）。
  *
  * 刷新槽位是「拉服务端列表 → 整体替换 → 重绘整张表」，而「+ 添加槽位」只是把
@@ -38816,6 +38936,59 @@ function groupLogAlerts(entries){
   </div>
   <div class="pulse-head"><button type="button" id="codeartsEssentialCols">常用列</button><button type="button" class="sec" id="codeartsAllCols">全部列</button></div>
 </dialog>
+<div id="a2RowMenu" class="a2-popover" role="menu" hidden></div>
+<dialog id="a2AcctEditDialog" aria-labelledby="a2EditTitle">
+  <div class="pulse-head">
+    <h2 id="a2EditTitle">编辑账号配置</h2>
+    <button type="button" class="sec mini" onclick="this.closest('dialog').close()">关闭</button>
+  </div>
+  <div id="a2EditSub" style="font-size:12px;color:var(--dim);margin-top:4px"></div>
+  <form id="a2EditForm" onsubmit="a2SaveEditAccount(event)">
+    <input type="hidden" id="a2EditUid">
+    <div class="a2-edit-grid">
+      <label class="a2-edit-field">
+        <span>账号分组</span>
+        <input id="a2EditGroup" list="a2EditGroupList" placeholder="留空取消分组">
+        <datalist id="a2EditGroupList"></datalist>
+      </label>
+      <label class="a2-edit-field">
+        <span>调度权重 (1-100)</span>
+        <input id="a2EditWeight" type="number" min="1" max="100" step="1" value="1">
+      </label>
+      <label class="a2-edit-field is-full">
+        <span>账号备注</span>
+        <input id="a2EditNote" placeholder="例如：自用 / 主力 / 备用">
+      </label>
+      <label class="a2-edit-field">
+        <span>保留积分覆盖</span>
+        <input id="a2EditReserve" type="number" min="0" step="1" placeholder="留空继承全局设置">
+      </label>
+      <label class="a2-edit-field">
+        <span>绑定代理出口</span>
+        <select id="a2EditProxySlot"></select>
+      </label>
+      <div class="a2-edit-field is-full">
+        <span>出站身份</span>
+        <div class="a2-seg-track" role="group" aria-label="出站身份">
+          <button type="button" class="a2-seg-btn" data-a2-edit-prod="workbuddy" onclick="a2EditSetProduct('workbuddy')">WB 桌面</button>
+          <button type="button" class="a2-seg-btn" data-a2-edit-prod="vscode" onclick="a2EditSetProduct('vscode')">VSC 插件</button>
+          <button type="button" class="a2-seg-btn" data-a2-edit-prod="cli" onclick="a2EditSetProduct('cli')">CLI</button>
+        </div>
+      </div>
+      <div class="a2-edit-field is-full" id="a2EditTasksRow">
+        <label class="a2-edit-check">
+          <input type="checkbox" id="a2EditTasksEnabled">
+          <span>参与自动签到与每日任务</span>
+        </label>
+      </div>
+    </div>
+    <div class="a2-edit-foot">
+      <button type="button" class="sec" id="a2EditModelsBtn" onclick="a2EditOpenDisabledModels()">禁用模型…</button>
+      <button type="button" class="sec" onclick="document.getElementById('a2AcctEditDialog').close()">取消</button>
+      <button type="submit" class="primary" id="a2EditSaveBtn">保存修改</button>
+    </div>
+  </form>
+</dialog>
 <script>
 function quickMatches(items, query){
   const terms = query.toLowerCase().trim().split(/\s+/);
@@ -38856,7 +39029,7 @@ function quickMatches(items, query){
   const switches = Array.from(id('columnChoices').querySelectorAll('input'));
   const widths = {2:62,4:126,6:80,7:68,8:50,9:60,11:96};
   function columns(hidden){
-    let width = 32 + 100 + 68 + 92 + 252;
+    let width = 32 + 100 + 68 + 92 + (root.getAttribute('data-ui') === 'next' ? 136 : 252);
     for(const option of switches){
       option.checked = !hidden.includes(option.value);
       table.classList.toggle('hide-col-'+option.value,!option.checked);
@@ -38990,7 +39163,8 @@ function quickMatches(items, query){
     openSearch();
   });
   window.closeQuickTools = () => {
-    for(const d of [search,cols,id('raccoonColumnDialog'),id('codeartsColumnDialog')]) if(d && d.hasAttribute('open')) d.close();
+    for(const d of [search,cols,id('raccoonColumnDialog'),id('codeartsColumnDialog'),id('a2AcctEditDialog')]) if(d && d.hasAttribute('open')) d.close();
+    if(typeof window.a2ClosePopovers === 'function') window.a2ClosePopovers();
     resetSearch();
   };
 })();
@@ -39045,7 +39219,7 @@ function quickMatches(items, query){
     choicesId: 'raccoonColumnChoices', prefix: 'rc-hide-', storageKey: 'wb.raccoon.hiddenColumns',
     columns: [3,4,5,6,7,8,9,10], essentialId: 'raccoonEssentialCols', allId: 'raccoonAllCols',
     essentialHidden: ['3','5','7','8','10'],
-    widthVar: '--rc-table-width', baseWidth: 606,
+    widthVar: '--rc-table-width', baseWidth: (document.documentElement.getAttribute('data-ui') === 'next' ? 502 : 606),
     colWidths: {3:150, 5:92, 6:130, 7:54, 8:64, 10:84},
   });
   setupColumnChooser({
@@ -39053,9 +39227,252 @@ function quickMatches(items, query){
     choicesId: 'codeartsColumnChoices', prefix: 'cc-hide-', storageKey: 'wb.codearts.hiddenColumns',
     columns: [3,4,5,6,7,8], essentialId: 'codeartsEssentialCols', allId: 'codeartsAllCols',
     essentialHidden: ['4','7','8'],
-    widthVar: '--cc-table-width', baseWidth: 466,
+    widthVar: '--cc-table-width', baseWidth: (document.documentElement.getAttribute('data-ui') === 'next' ? 358 : 466),
     colWidths: {3:84, 4:110, 5:136, 6:116, 7:52, 8:76},
   });
+})();
+</script>
+<script>
+/* 三渠道账号表精简操作列的「⋯ 更多菜单」与 WorkBuddy 统一编辑弹窗。 */
+(function(){
+  var a2EditProdVal = 'workbuddy';
+  function a2ClosePopovers(){
+    var el = document.getElementById('a2RowMenu');
+    if(el){ el.hidden = true; el.removeAttribute('data-key'); }
+  }
+  function a2PlacePopover(pop, anchorEl){
+    if(!pop || !anchorEl || !anchorEl.getBoundingClientRect) return;
+    pop.hidden = false;
+    var r = anchorEl.getBoundingClientRect();
+    var pw = pop.offsetWidth || 220;
+    var ph = pop.offsetHeight || 240;
+    var x = Math.min(window.innerWidth - pw - 10, Math.max(10, r.right - pw));
+    var y = r.bottom + 6;
+    if(y + ph > window.innerHeight - 10){
+      y = Math.max(10, r.top - ph - 6);
+    }
+    pop.style.left = x + 'px';
+    pop.style.top = y + 'px';
+  }
+  function a2OpenRowMenu(evt, uid, channel){
+    if(evt){
+      if(evt.preventDefault) evt.preventDefault();
+      if(evt.stopPropagation) evt.stopPropagation();
+    }
+    channel = channel || 'workbuddy';
+    var pop = document.getElementById('a2RowMenu');
+    var anchor = evt && (evt.currentTarget || evt.target);
+    if(!pop) return;
+    var key = channel + ':' + String(uid || '');
+    var wasOpen = !pop.hidden && pop.getAttribute('data-key') === key;
+    a2ClosePopovers();
+    if(wasOpen) return;
+    var acct = null;
+    var items = [];
+    if(channel === 'codearts'){
+      acct = (((window.CODEARTS_OVERVIEW || {}).accounts) || []).find(function(a){ return a && a.uid === uid; });
+      if(!acct) return;
+      items.push('<button type="button" class="a2-pop-item" data-a2-act="relogin">重新登录</button>');
+      items.push('<button type="button" class="a2-pop-item" data-a2-act="checkin">立即签到</button>');
+      items.push('<button type="button" class="a2-pop-item" data-a2-act="clear-cooldown">清除冷却</button>');
+      items.push('<button type="button" class="a2-pop-item" data-a2-act="credits">积分明细</button>');
+      items.push('<button type="button" class="a2-pop-item" data-a2-act="tasks">' + (acct.tasks_enabled ? '关闭自动任务' : '开启自动任务') + '</button>');
+      items.push('<button type="button" class="a2-pop-item" data-a2-act="note">编辑备注</button>');
+      items.push('<div class="a2-pop-sep"></div>');
+      items.push('<button type="button" class="a2-pop-item danger" data-a2-act="delete">删除账号</button>');
+    } else if(channel === 'raccoon'){
+      acct = (((window.RACCOON_OVERVIEW || {}).accounts) || []).find(function(a){ return a && a.uid === uid; });
+      if(!acct) return;
+      items.push('<button type="button" class="a2-pop-item" data-a2-act="relogin">重新登录</button>');
+      items.push('<button type="button" class="a2-pop-item" data-a2-act="checkin">每日积分探测</button>');
+      items.push('<button type="button" class="a2-pop-item" data-a2-act="clear-cooldown">清除冷却</button>');
+      items.push('<button type="button" class="a2-pop-item" data-a2-act="bind-device">绑定设备</button>');
+      items.push('<button type="button" class="a2-pop-item" data-a2-act="tasks">' + (acct.tasks_enabled ? '关闭自动任务' : '开启自动任务') + '</button>');
+      items.push('<button type="button" class="a2-pop-item" data-a2-act="credits">积分明细</button>');
+      items.push('<button type="button" class="a2-pop-item" data-a2-act="export">导出账号 JSON</button>');
+      items.push('<div class="a2-pop-sep"></div>');
+      items.push('<button type="button" class="a2-pop-item danger" data-a2-act="delete">删除账号</button>');
+    } else {
+      acct = (window.ACCOUNTS || []).find(function(a){ return a && a.uid === uid; });
+      if(!acct) return;
+      var prod = acct.product || 'workbuddy';
+      items.push('<button type="button" class="a2-pop-item" data-a2-act="edit">编辑详情 / 权重 / 代理…</button>');
+      items.push('<button type="button" class="a2-pop-item" data-a2-act="models">禁用模型设置…</button>');
+      if(!acct.apiKey){
+        items.push('<button type="button" class="a2-pop-item" data-a2-act="refresh">刷新凭证</button>');
+        items.push('<button type="button" class="a2-pop-item" data-a2-act="syncname">同步昵称</button>');
+        items.push('<button type="button" class="a2-pop-item" data-a2-act="tasks">' + (acct.tasksEnabled ? '关闭自动任务' : '开启自动任务') + '</button>');
+      }
+      items.push('<button type="button" class="a2-pop-item" data-a2-act="credits">积分与套餐明细</button>');
+      items.push('<button type="button" class="a2-pop-item" data-a2-act="export">导出账号 JSON</button>');
+      items.push('<div class="a2-pop-sep"></div>');
+      items.push('<div class="a2-pop-sec-title">出站身份</div>');
+      items.push('<div class="a2-pop-pills">'
+        + '<button type="button" data-a2-prod="workbuddy"' + (prod === 'workbuddy' ? ' class="active"' : '') + '>WB</button>'
+        + '<button type="button" data-a2-prod="vscode"' + (prod === 'vscode' ? ' class="active"' : '') + '>VSC</button>'
+        + '<button type="button" data-a2-prod="cli"' + (prod === 'cli' ? ' class="active"' : '') + '>CLI</button>'
+        + '</div>');
+      items.push('<div class="a2-pop-sep"></div>');
+      items.push('<button type="button" class="a2-pop-item danger" data-a2-act="delete">删除账号</button>');
+    }
+    var targetUid = String(acct.uid || uid);
+    var targetName = String(acct.nickname || targetUid);
+    pop.innerHTML = items.join('');
+    pop.setAttribute('data-key', key);
+    pop.onclick = function(e){
+      e.stopPropagation();
+      var prodBtn = e.target && e.target.closest ? e.target.closest('[data-a2-prod]') : null;
+      if(prodBtn){
+        var targetProd = prodBtn.getAttribute('data-a2-prod');
+        a2ClosePopovers();
+        if(typeof window.setAccountProduct === 'function') window.setAccountProduct(targetUid, targetProd, anchor);
+        return;
+      }
+      var actBtn = e.target && e.target.closest ? e.target.closest('[data-a2-act]') : null;
+      if(!actBtn) return;
+      var act = actBtn.getAttribute('data-a2-act');
+      a2ClosePopovers();
+      if(channel === 'codearts'){
+        if(act === 'relogin' && typeof window.codeartsRelogin === 'function') window.codeartsRelogin(targetUid);
+        else if(act === 'credits' && typeof window.codeartsCreditsDetail === 'function') window.codeartsCreditsDetail(targetUid);
+        else if(act === 'note' && typeof window.codeartsEditNote === 'function') window.codeartsEditNote(targetUid);
+        else if(act === 'tasks' && typeof window.codeartsAccountAction === 'function') window.codeartsAccountAction('tasks', targetUid, !acct.tasks_enabled);
+        else if(typeof window.codeartsAccountAction === 'function') window.codeartsAccountAction(act, targetUid);
+      } else if(channel === 'raccoon'){
+        if(act === 'relogin' && typeof window.raccoonRelogin === 'function') window.raccoonRelogin(targetUid);
+        else if(act === 'credits' && typeof window.raccoonCreditsDetail === 'function') window.raccoonCreditsDetail(targetUid);
+        else if(act === 'export' && typeof window.exportRaccoonOne === 'function') window.exportRaccoonOne(targetUid);
+        else if(act === 'tasks' && typeof window.raccoonAccountAction === 'function') window.raccoonAccountAction('tasks', targetUid, !acct.tasks_enabled);
+        else if(typeof window.raccoonAccountAction === 'function') window.raccoonAccountAction(act, targetUid);
+      } else {
+        if(act === 'edit') a2OpenEditAccount(targetUid);
+        else if(act === 'models' && typeof window.editAccountDisabledModels === 'function') window.editAccountDisabledModels(targetUid);
+        else if(act === 'refresh' && typeof window.refreshOne === 'function') window.refreshOne(targetUid, anchor);
+        else if(act === 'syncname' && typeof window.syncProfile === 'function') window.syncProfile(targetUid, anchor);
+        else if(act === 'tasks' && typeof window.toggleAccountTasks === 'function') window.toggleAccountTasks(targetUid, !acct.tasksEnabled);
+        else if(act === 'credits' && typeof window.openCreditsDetail === 'function') window.openCreditsDetail(targetUid);
+        else if(act === 'export' && typeof window.exportOne === 'function') window.exportOne(targetUid);
+        else if(act === 'delete' && typeof window.deleteAccount === 'function') window.deleteAccount(targetUid, targetName, anchor);
+      }
+    };
+    a2PlacePopover(pop, anchor);
+  }
+  function a2EditSetProduct(val){
+    a2EditProdVal = (val === 'vscode' || val === 'cli') ? val : 'workbuddy';
+    var btns = document.querySelectorAll('[data-a2-edit-prod]');
+    for(var i = 0; i < btns.length; i++){
+      btns[i].classList.toggle('active', btns[i].getAttribute('data-a2-edit-prod') === a2EditProdVal);
+    }
+  }
+  function a2OpenEditAccount(uid){
+    var acct = (window.ACCOUNTS || []).find(function(a){ return a && a.uid === uid; });
+    var dlg = document.getElementById('a2AcctEditDialog');
+    if(!acct || !dlg) return;
+    document.getElementById('a2EditUid').value = uid;
+    document.getElementById('a2EditTitle').textContent = '编辑账号 · ' + (acct.nickname || uid);
+    document.getElementById('a2EditSub').textContent = 'UID: ' + uid + (acct.realm === 'cn' ? ' · 国内版' : ' · 国际版');
+    document.getElementById('a2EditGroup').value = acct.group || '';
+    document.getElementById('a2EditNote').value = acct.note || '';
+    document.getElementById('a2EditWeight').value = String(Math.max(1, Math.min(100, Number(acct.weight || 1) || 1)));
+    var ro = (acct.reserveCreditsOverride !== null && acct.reserveCreditsOverride !== undefined && acct.reserveCreditsOverride !== '')
+      ? String(acct.reserveCreditsOverride) : '';
+    document.getElementById('a2EditReserve').value = ro;
+    var srcGrp = document.getElementById('accountGroupFilter');
+    var dl = document.getElementById('a2EditGroupList');
+    if(dl && srcGrp){
+      dl.innerHTML = Array.from(srcGrp.options).filter(function(o){ return !!o.value; })
+        .map(function(o){ return '<option value="' + o.value.replace(/"/g, '&quot;') + '">'; }).join('');
+    }
+    var slotSel = document.getElementById('a2EditProxySlot');
+    if(slotSel){
+      var slots = (typeof window._getProxySlots === 'function') ? window._getProxySlots() : [];
+      var curSlot = acct.proxySlot || '';
+      var opts = ['<option value="">直连</option>'];
+      slots.forEach(function(s){
+        var id = String(s.id || '');
+        var lbl = String(s.label || s.name || id);
+        opts.push('<option value="' + id.replace(/"/g, '&quot;') + '"' + (id === curSlot ? ' selected' : '') + '>' + lbl.replace(/</g, '&lt;') + (s.enabled === false ? '（停用）' : '') + '</option>');
+      });
+      slotSel.innerHTML = opts.join('');
+      slotSel.value = curSlot;
+    }
+    a2EditSetProduct(acct.product || 'workbuddy');
+    var tasksRow = document.getElementById('a2EditTasksRow');
+    var tasksBox = document.getElementById('a2EditTasksEnabled');
+    if(tasksRow) tasksRow.hidden = !!acct.apiKey;
+    if(tasksBox) tasksBox.checked = !!acct.tasksEnabled;
+    if(typeof dlg.showModal === 'function') dlg.showModal();
+  }
+  function a2EditOpenDisabledModels(){
+    var uid = document.getElementById('a2EditUid').value;
+    var dlg = document.getElementById('a2AcctEditDialog');
+    if(dlg && typeof dlg.close === 'function') dlg.close();
+    if(uid && typeof window.editAccountDisabledModels === 'function') window.editAccountDisabledModels(uid);
+  }
+  async function a2SaveEditAccount(evt){
+    if(evt && evt.preventDefault) evt.preventDefault();
+    var uid = document.getElementById('a2EditUid').value;
+    var acct = (window.ACCOUNTS || []).find(function(a){ return a && a.uid === uid; });
+    if(!uid || !acct) return;
+    var btn = document.getElementById('a2EditSaveBtn');
+    var roRaw = String(document.getElementById('a2EditReserve').value || '').trim();
+    if(roRaw !== '' && !/^\d+$/.test(roRaw)){
+      if(typeof window.toast === 'function') window.toast('保留积分必须为非负整数或留空', 'bad');
+      return;
+    }
+    var nextSlot = document.getElementById('a2EditProxySlot').value;
+    var slotChanged = (acct.proxySlot || '') !== nextSlot;
+    var payload = {
+      uid: uid,
+      group: document.getElementById('a2EditGroup').value,
+      note: document.getElementById('a2EditNote').value,
+      weight: Math.max(1, Math.min(100, parseInt(document.getElementById('a2EditWeight').value, 10) || 1)),
+      reserveCreditsOverride: roRaw === '' ? null : Number(roRaw),
+      proxySlot: nextSlot
+    };
+    if(!acct.apiKey){
+      payload.tasksEnabled = !!document.getElementById('a2EditTasksEnabled').checked;
+    }
+    if(btn) btn.disabled = true;
+    try{
+      await window.postJSON('/accounts/set', payload);
+      if((acct.product || 'workbuddy') !== a2EditProdVal){
+        await window.postJSON('/accounts/product', {uid: uid, product: a2EditProdVal});
+      }
+      var dlg = document.getElementById('a2AcctEditDialog');
+      if(dlg && typeof dlg.close === 'function') dlg.close();
+      if(typeof window.loadAccounts === 'function') await window.loadAccounts();
+      if(slotChanged && typeof window.loadProxySlots === 'function') await window.loadProxySlots();
+      if(typeof window.toast === 'function') window.toast('账号配置已保存', 'ok');
+    }catch(e){
+      if(typeof window.toast === 'function') window.toast('保存失败: ' + (e && e.message ? e.message : e), 'bad');
+    }finally{
+      if(btn) btn.disabled = false;
+    }
+  }
+  if(!window.__a2PopoverListenersBound){
+    window.__a2PopoverListenersBound = true;
+    document.addEventListener('click', function(e){
+      var t = e.target;
+      if(t && t.closest && (t.closest('#a2RowMenu') || t.closest('.a2-more-btn'))) return;
+      a2ClosePopovers();
+    });
+    document.addEventListener('keydown', function(e){
+      if(e.key === 'Escape') a2ClosePopovers();
+    });
+    window.addEventListener('resize', a2ClosePopovers);
+    document.addEventListener('scroll', function(e){
+      var t = e.target;
+      if(t && t.closest && t.closest('#a2RowMenu')) return;
+      a2ClosePopovers();
+    }, true);
+  }
+  window.a2ClosePopovers = a2ClosePopovers;
+  window.a2OpenRowMenu = a2OpenRowMenu;
+  window.a2EditSetProduct = a2EditSetProduct;
+  window.a2OpenEditAccount = a2OpenEditAccount;
+  window.a2EditOpenDisabledModels = a2EditOpenDisabledModels;
+  window.a2SaveEditAccount = a2SaveEditAccount;
 })();
 </script>
 <script>
