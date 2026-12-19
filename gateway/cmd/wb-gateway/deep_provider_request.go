@@ -255,9 +255,35 @@ func providerHash(s string) string {
 }
 
 func providerChatBody(realm, route, model string, body providerObject) (providerObject, error) {
-	messages, err := providerMessages(route, body)
-	if err != nil {
-		return nil, err
+	return providerChatBodyPlan(realm, route, model, body, providerObject{})
+}
+
+func providerChatBodyPlan(realm, route, model string, body, plan providerObject) (providerObject, error) {
+	if route == "responses" && body["previous_response_id"] != nil {
+		return nil, errProviderInput
+	}
+	var messages []any
+	toolBody := body
+	if route == "responses" && (body["tools"] != nil || body["tool_choice"] != nil) {
+		// Use the same tool identities for history and outgoing SSE events.
+		toolBody = providerObject{}
+		if err := protocolTools(route, body, toolBody, plan); err != nil {
+			return nil, err
+		}
+		names, _ := plan["tool_names"].(*protocolToolNames)
+		rows, err := protocolResponses(body, toolBody, names)
+		if err != nil || len(rows) == 0 {
+			return nil, errProviderInput
+		}
+		for _, row := range rows {
+			messages = append(messages, row)
+		}
+	} else {
+		var err error
+		messages, err = providerMessages(route, body)
+		if err != nil {
+			return nil, err
+		}
 	}
 	dst := providerObject{"messages": messages, "model": model, "stream": true}
 	for _, key := range []string{"temperature", "top_p", "top_k", "stop", "seed", "reasoning_effort", "frequency_penalty", "presence_penalty", "parallel_tool_calls", "response_format"} {
@@ -285,7 +311,7 @@ func providerChatBody(realm, route, model string, body providerObject) (provider
 			break
 		}
 	}
-	if err := providerTools(body, dst, realm == "codearts"); err != nil {
+	if err := providerTools(toolBody, dst, realm == "codearts"); err != nil {
 		return nil, err
 	}
 	switch realm {

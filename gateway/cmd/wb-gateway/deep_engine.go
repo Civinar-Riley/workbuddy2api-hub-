@@ -14,6 +14,7 @@ import (
 	"net/http"
 	"os"
 	"path"
+	"path/filepath"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -66,14 +67,15 @@ type deepEngine struct {
 	cooldownMu   sync.Mutex
 	lastCooldown []byte
 
-	videos     deepVideoStore
-	store      *ledger.Store
-	pool       *dispatch.Pool
-	policy     atomic.Pointer[deepPolicy]
-	blocked    atomic.Bool
-	active     atomic.Int64
-	settled    atomic.Int64
-	standalone bool
+	videos          deepVideoStore
+	store           *ledger.Store
+	pool            *dispatch.Pool
+	policy          atomic.Pointer[deepPolicy]
+	blocked         atomic.Bool
+	active          atomic.Int64
+	settled         atomic.Int64
+	standalone      bool
+	limitEventsPath string
 }
 
 func openDeep(file, epoch string) (*deepEngine, error) {
@@ -81,7 +83,7 @@ func openDeep(file, epoch string) (*deepEngine, error) {
 	if err != nil {
 		return nil, errors.New("cannot open exclusive Go ledger")
 	}
-	d := &deepEngine{store: db, pool: dispatch.New()}
+	d := &deepEngine{store: db, pool: dispatch.New(), limitEventsPath: filepath.Join(filepath.Dir(file), "limit-events.jsonl")}
 	states, err := db.States("cooldown")
 	if err == nil && states["pool"] != nil {
 		err = d.pool.RestoreCooldown(states["pool"])

@@ -400,3 +400,36 @@ func TestDeepProviderErrorFinishReason(t *testing.T) {
 		}
 	})
 }
+
+func TestProviderResponsesCodexTools(t *testing.T) {
+	for _, realm := range []string{"raccoon", "codearts"} {
+		t.Run(realm, func(t *testing.T) {
+			body := providerObject{"input": "hello", "tools": []any{
+				providerObject{"type": "namespace", "name": "functions", "tools": []any{providerObject{"type": "function", "name": "ping", "parameters": providerObject{"type": "object", "properties": providerObject{}}}}},
+				providerObject{"type": "custom", "name": "apply_patch", "format": providerObject{"type": "text"}},
+			}}
+			plan := providerObject{}
+			payload, err := providerChatBodyPlan(realm, "responses", "test", body, plan)
+			if err != nil {
+				t.Fatal(err)
+			}
+			tools := chatList(payload["tools"])
+			if len(tools) != 2 {
+				t.Fatalf("tools: %v", tools)
+			}
+			for _, tool := range tools {
+				if chatMap(tool)["type"] != "function" {
+					t.Fatal(tool)
+				}
+			}
+			names, _ := plan["tool_names"].(*protocolToolNames)
+			if names == nil || names.byWire["ping"].namespace != "functions" || chatMap(plan["custom_names"])["apply_patch"] != true {
+				t.Fatal(plan)
+			}
+			body["previous_response_id"] = "resp_1"
+			if _, err := providerChatBody(realm, "responses", "test", body); err == nil {
+				t.Fatal("accepted unsupported previous response")
+			}
+		})
+	}
+}
