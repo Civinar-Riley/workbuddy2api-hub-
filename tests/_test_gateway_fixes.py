@@ -76,5 +76,30 @@ class CodeArts429Tests(unittest.TestCase):
         self.assertEqual(body["error"]["type"], "rate_limit_error")
         self.assertIn("reset_at", body["error"])
 
+class HybridLedgerLightweightTests(unittest.TestCase):
+    def test_hybrid_review_and_reclassify_do_not_block(self):
+        import tempfile
+        import wb_ledger
+
+        with tempfile.TemporaryDirectory(prefix="hybrid-review-") as directory:
+            wb_ledger.convert(directory)
+            store = wb_ledger.Ledger(directory, lambda _realm: "cn")
+            try:
+                self.assertTrue(store.hybrid_begin("req-1", "epoch-a"))
+                store.hybrid_review("req-1", "epoch-a")
+                counts = store.hybrid_counts()
+                self.assertEqual(counts["unresolved"], 0)
+                self.assertEqual(store.go_usage_review_count(), 1)
+
+                self.assertTrue(store.hybrid_begin("req-2", "epoch-a"))
+                store.hybrid_unresolved("req-2", "epoch-a")
+                self.assertEqual(store.hybrid_counts()["unresolved"], 1)
+                moved = store.reclassify_unresolved_to_review()
+                self.assertEqual(moved, 1)
+                self.assertEqual(store.hybrid_counts()["unresolved"], 0)
+                self.assertEqual(store.go_usage_review_count(), 2)
+            finally:
+                store.close()
+
 if __name__ == "__main__":
     unittest.main()

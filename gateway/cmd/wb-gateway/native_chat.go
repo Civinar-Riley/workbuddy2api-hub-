@@ -37,9 +37,9 @@ func translateNative(plan nativePlan, src io.Reader, emit func([]byte) error) (n
 		}
 		if plan.Stream {
 			include, ok := plan.Plan["include_usage"].(bool)
-			return streamNativeChat(model, !ok || include, src, emit)
+			return streamNativeChat(model, !ok || include, src, emit, plan.Redact)
 		}
-		return aggregateNativeChat(model, src)
+		return aggregateNativeChat(model, src, plan.Redact)
 	default:
 		return nativeResult{}, errors.New("unsupported native route")
 	}
@@ -479,7 +479,11 @@ func recoverPrintedCalls(content string, tools chatTools) string {
 	return strings.TrimSpace(clean.String())
 }
 
-func streamNativeChat(model string, include bool, src io.Reader, emit func([]byte) error) (nativeResult, error) {
+func streamNativeChat(model string, include bool, src io.Reader, emit func([]byte) error, redact ...*redactSession) (nativeResult, error) {
+	var rs *redactSession
+	if len(redact) > 0 {
+		rs = redact[0]
+	}
 	id := newChatID("chatcmpl-wb-", 8)
 	makeChunk := func(delta map[string]any, finish any) map[string]any {
 		return map[string]any{"id": id, "object": "chat.completion.chunk", "created": time.Now().Unix(), "model": model,
@@ -502,7 +506,7 @@ func streamNativeChat(model string, include bool, src io.Reader, emit func([]byt
 	}
 	var estimate chatTokenEstimate
 	var finish string
-	usage, err := readChatSSE(src, func(chunk map[string]any) error {
+	usage, err := readChatSSERedacted(src, rs, func(chunk map[string]any) error {
 		delete(chunk, "usage")
 		chunk["id"], chunk["model"] = id, model
 		choices := chatList(chunk["choices"])
@@ -614,13 +618,17 @@ func (tools chatTools) ordered(finish string) []any {
 	return calls
 }
 
-func aggregateNativeChat(model string, src io.Reader) (nativeResult, error) {
+func aggregateNativeChat(model string, src io.Reader, redact ...*redactSession) (nativeResult, error) {
+	var rs *redactSession
+	if len(redact) > 0 {
+		rs = redact[0]
+	}
 	start := time.Now()
 	var first float64
 	var content, reasoning strings.Builder
 	id, finish := "", "stop"
 	tools := chatTools{}
-	usage, err := readChatSSE(src, func(chunk map[string]any) error {
+	usage, err := readChatSSERedacted(src, rs, func(chunk map[string]any) error {
 		if first == 0 {
 			first = float64(time.Now().UnixNano()) / 1e9
 		}
@@ -683,6 +691,9 @@ func aggregateNativeChat(model string, src io.Reader) (nativeResult, error) {
 	body := map[string]any{"id": id, "model": model, "object": "chat.completion", "created": time.Now().Unix(),
 		"choices":    []any{map[string]any{"index": 0, "message": message, "finish_reason": finish}},
 		"elapsed_ms": time.Since(start).Milliseconds(), "first_chunk_at": first}
+	if rs.hasEntries() {
+		rs.restoreChatMessage(message)
+	}
 	if usage != nil {
 		body["usage"] = usage
 	}

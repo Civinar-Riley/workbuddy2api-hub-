@@ -44,6 +44,7 @@ type nativePlan struct {
 	Status      int               `json:"status"`
 	Headers     map[string]string `json:"headers"`
 	Body        json.RawMessage   `json:"body"`
+	Redact      *redactSession    `json:"-"`
 }
 
 type upstreamPlan struct {
@@ -115,8 +116,51 @@ func (g *gateway) post(ctx context.Context, op string, msg map[string]any, reply
 // may reach the compatibility proxy. Preserve bytes even on parse failure.
 func (g *gateway) tryNative(w streamWriter, r *http.Request, key string) string {
 	if r.Method != "POST" || r.ContentLength <= 0 || r.ContentLength > maxFrame ||
-		len(r.TransferEncoding) > 0 || r.Header.Get("Content-Encoding") != "" || r.URL.RawQuery != "" || r.URL.RawPath != "" {
+		len(r.TransferEncoding) > 0 || r.Header.Get("Content-Encoding") != "" || r.URL.RawPath != "" {
 		return "request_shape"
+	}
+	// Support ?key= / ?api_key= / ?realm= on the native path too so query-key
+	// clients and Authorization: Bearer clients behave identically instead of
+	// one silently falling back to Python classic and bypassing native guards.
+	if r.URL.RawQuery != "" {
+		q := r.URL.Query()
+		for name := range q {
+			switch strings.ToLower(name) {
+			case "key", "api_key", "api-key", "realm":
+			default:
+				return "request_shape"
+			}
+		}
+		qkey := strings.TrimSpace(q.Get("key"))
+		if qkey == "" {
+			qkey = strings.TrimSpace(q.Get("api_key"))
+		}
+		if qkey == "" {
+			qkey = strings.TrimSpace(q.Get("api-key"))
+		}
+		if qkey != "" {
+			// If a header credential is already present and disagrees with the
+			// query key, keep the legacy delegate path (ambiguous credential).
+			hdr := r.Header.Get("Authorization")
+			if hdr != "" {
+				parts := strings.Fields(hdr)
+				if len(parts) != 2 || !strings.EqualFold(parts[0], "Bearer") || parts[1] != qkey {
+					return "request_shape"
+				}
+			} else if xk := r.Header.Get("X-Api-Key"); xk != "" && xk != qkey {
+				return "request_shape"
+			} else if gk := r.Header.Get("X-Goog-Api-Key"); gk != "" && gk != qkey {
+				return "request_shape"
+			}
+			if hdr == "" && r.Header.Get("X-Api-Key") == "" && r.Header.Get("X-Goog-Api-Key") == "" {
+				r.Header.Set("Authorization", "Bearer "+qkey)
+			}
+		}
+		if r.Header.Get("X-Realm") == "" {
+			if realm := strings.TrimSpace(q.Get("realm")); realm != "" {
+				r.Header.Set("X-Realm", realm)
+			}
+		}
 	}
 	switch strings.TrimPrefix(r.URL.Path, "/v1") {
 	case "/chat/completions", "/responses", "/messages":
@@ -345,6 +389,7 @@ func (r idleReader) Read(b []byte) (int, error) {
 
 type attemptResult struct {
 	safeRetry bool
+	errCode   int64
 	nativeResult
 	status int
 	kind   string
@@ -553,6 +598,7 @@ func (g *gateway) attempt(parent context.Context, p nativePlan, emit func([]byte
 			if res.StatusCode >= 400 && res.StatusCode <= 599 {
 				out.kind = "http_error"
 				out.status = res.StatusCode
+				out.errCode = code
 			}
 			return out
 		}

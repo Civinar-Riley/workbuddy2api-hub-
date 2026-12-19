@@ -530,7 +530,7 @@ def _hybrid_entry(cx, request_id):
     if item is None:
         return idx, None, None
     name, raw = item
-    if name in ("hybrid_intent", "hybrid_unresolved", "hybrid_settled"):
+    if name in ("hybrid_intent", "hybrid_unresolved", "hybrid_settled", "go_usage_review"):
         data = json.loads(raw)
         if data["request_id"] == request_id:
             return idx, name, data
@@ -806,6 +806,21 @@ class Ledger:
             if name == "hybrid_intent" and data["epoch"] == epoch:
                 _write_one(cx, "UPDATE extra SET name='hybrid_unresolved',stamp=? WHERE id=?",
                            (time.time_ns(), idx))
+
+    def hybrid_review(self, request_id, epoch):
+        """Convert an intent into a non-blocking go_usage_review row (lightweight mode)."""
+        with self._hybrid_write() as cx:
+            idx, name, data = _hybrid_entry(cx, request_id)
+            if name == "hybrid_intent" and data["epoch"] == epoch:
+                _write_one(cx, "UPDATE extra SET name='go_usage_review',stamp=? WHERE id=?",
+                           (time.time_ns(), idx))
+
+    def reclassify_unresolved_to_review(self):
+        """Move historical hybrid_unresolved markers to non-blocking go_usage_review."""
+        with self._hybrid_write() as cx:
+            cur = cx.execute("UPDATE extra SET name='go_usage_review',stamp=? WHERE name='hybrid_unresolved'",
+                             (time.time_ns(),))
+            return int(cur.rowcount or 0)
 
     @staticmethod
     def _quarantine(cx, *, only_epoch=None, keep_epoch=None):

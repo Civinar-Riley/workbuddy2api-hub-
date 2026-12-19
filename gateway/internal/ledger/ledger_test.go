@@ -562,3 +562,31 @@ func TestClearUnresolvedUnblocksStoreAndPreservesEvents(t *testing.T) {
 	}
 	must(t, s.Close())
 }
+
+func TestReviewAndReclassifyUnresolvedDoNotBlock(t *testing.T) {
+	path := setup(t)
+	s := open(t, path, "epoch")
+	must(t, s.BeginReserved("r1", "k1", 0, 100, 10, 10, 1))
+	must(t, s.Review("r1"))
+	counts(t, s, 0, 0)
+	// Review must not block subsequent reservations.
+	must(t, s.BeginReserved("r2", "k1", 0, 100, 10, 5, 1))
+	must(t, s.Commit("r2", row()))
+	// Strict unresolved still blocks, but ReclassifyUnresolved converts it to
+	// non-blocking review and clears the block.
+	must(t, s.Begin("stuck"))
+	must(t, s.Unresolved("stuck"))
+	counts(t, s, 0, 1)
+	if err := s.Begin("denied"); !errors.Is(err, ErrBlocked) {
+		t.Fatalf("expected ErrBlocked before reclassify, got %v", err)
+	}
+	moved, err := s.ReclassifyUnresolved()
+	must(t, err)
+	if moved != 1 {
+		t.Fatalf("expected 1 reclassified, got %d", moved)
+	}
+	counts(t, s, 0, 0)
+	must(t, s.Begin("after"))
+	must(t, s.Commit("after", row()))
+	must(t, s.Close())
+}

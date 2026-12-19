@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
@@ -23,6 +24,8 @@ import (
 	"workbuddy2api-hub/wb-gateway/internal/dispatch"
 	"workbuddy2api-hub/wb-gateway/internal/ledger"
 )
+
+var paramInvalidRetryWait = 500 * time.Millisecond
 
 // One policy snapshot per grant. Waiters reload it on publication. For
 // managed mode the supervisor only
@@ -59,6 +62,8 @@ type deepPolicy struct {
 	Since         int64                        `json:"since"`
 	Headers       map[string]map[string]string `json:"media_headers"`
 	Upstream      deepUpstreamTimeouts         `json:"upstream,omitempty"`
+	Redact        promptRedactConfig           `json:"prompt_redact,omitempty"`
+	StrictSettlement bool                      `json:"strict_settlement,omitempty"`
 }
 type deepEngine struct {
 	renewMu      sync.Mutex
@@ -157,6 +162,13 @@ func (d *deepEngine) installWithReason(p *deepPolicy) string {
 	if !p.Guards.valid() {
 		return "invalid credit guard policy"
 	}
+	if !p.StrictSettlement && d.store != nil {
+		// Lightweight mode: convert any leftover unresolved markers to
+		// non-blocking go_usage_review and keep admission open.
+		if _, err := d.store.ReclassifyUnresolved(); err == nil {
+			d.blocked.Store(false)
+		}
+	}
 	if d.loadCreditSpend(p) != nil {
 		return "credit spend unavailable"
 	}
@@ -185,6 +197,36 @@ func (p *deepPolicy) denied(addr string) bool {
 	}
 	return false
 }
+func (p *deepPolicy) validSecret(secret string) bool {
+	if len(p.Keys) == 0 {
+		return true
+	}
+	_, ok := dispatch.RouteKey(p.Config, secret)
+	return ok
+}
+
+func isFreeModelPolicy(p *deepPolicy, model string) bool {
+	m := strings.ToLower(strings.TrimSpace(model))
+	if m == "" {
+		return false
+	}
+	switch m {
+	case "hy4flash-free", "hy4free", "hy4-preview-f":
+		return true
+	}
+	for _, a := range p.Accounts {
+		if a.Guard == nil {
+			continue
+		}
+		for _, fm := range a.Guard.FreeModels {
+			if strings.EqualFold(strings.TrimSpace(fm), m) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 func deepSecret(r *http.Request) string {
 	value := ""
 	for _, name := range []string{"Authorization", "X-Api-Key", "X-Goog-Api-Key"} {
@@ -263,9 +305,13 @@ func (g *gateway) deepServe(w http.ResponseWriter, r *http.Request) bool {
 
 		// Management is still served by Python. Unknown inference paths may
 		// never fall through to a second scheduler.
-		if clean == "/v1/models" || clean == "/models" {
+		if clean == "/v1/models" || clean == "/models" || clean == "/codex/models" {
 			if (d.resident || d.standalone) && r.Method == "GET" {
-				d.catalog(w, r)
+				if clean == "/codex/models" {
+					d.codexCatalog(w, r)
+				} else {
+					d.catalog(w, r)
+				}
 				return true
 			}
 			if !d.standalone {
@@ -322,7 +368,7 @@ func (g *gateway) deepRequest(w http.ResponseWriter, r *http.Request, routeName 
 		p = d.policy.Load()
 		valid = p.current()
 	}
-	if !valid || d.blocked.Load() {
+	if !valid {
 		reject(503, "Go policy or ledger unavailable")
 		return
 	}
@@ -337,6 +383,10 @@ func (g *gateway) deepRequest(w http.ResponseWriter, r *http.Request, routeName 
 	}
 	if secret == "" {
 		reject(401, "missing API key")
+		return
+	}
+	if !p.validSecret(secret) {
+		reject(401, "invalid API key")
 		return
 	}
 	if r.Method != "POST" && !(routeName == "video" && (r.Method == "GET" || r.Method == "DELETE")) {
@@ -416,6 +466,12 @@ func (g *gateway) deepRequest(w http.ResponseWriter, r *http.Request, routeName 
 	}
 	if model == "" && chat {
 		reject(400, "model required")
+		return
+	}
+	if d.blocked.Load() && !isFreeModelPolicy(p, model) {
+		// Zero-cost models never carry credit risk and stay available even when
+		// strict settlement pauses paid traffic.
+		reject(503, "Go policy or ledger unavailable")
 		return
 	}
 	videoRead := routeName == "video" && strings.HasPrefix(strings.TrimPrefix(r.URL.Path, "/v1"), "/videos/")
@@ -572,15 +628,21 @@ func (g *gateway) deepRequest(w http.ResponseWriter, r *http.Request, routeName 
 	// Local admission failures must not change the shared account health.
 	attempted := false
 	upstreamBadRequest := false
+	paramInvalidRetried := false
 	var localMediaMessage string
 	started := false
 	terminal := false
+	outcome := "completed"
 	d.active.Add(1)
 	defer d.active.Add(-1)
 	defer func() {
-		if started && !terminal {
-			d.blocked.Store(true)
-			d.store.Unresolved(rid)
+		if !terminal && (started || outcome == "unresolved") {
+			if p.StrictSettlement {
+				d.blocked.Store(true)
+				_ = d.store.Unresolved(rid)
+			} else {
+				_ = d.store.Review(rid)
+			}
 		}
 		if lease != nil && lease != last {
 			if blocked || !attempted {
@@ -596,9 +658,13 @@ func (g *gateway) deepRequest(w http.ResponseWriter, r *http.Request, routeName 
 	var final []byte
 	var contentType string
 	var errKind string
+	var redact *redactSession
+	if chat && p.Redact.Enabled {
+		redact = newRedactSession(p.Redact)
+		body = redact.redactBody(routeName, body)
+	}
 	var first time.Duration
 	var providerErr *providerHTTPError
-	outcome := "completed"
 	streaming, _ := body["stream"].(bool)
 	for {
 		var code int
@@ -657,6 +723,7 @@ func (g *gateway) deepRequest(w http.ResponseWriter, r *http.Request, routeName 
 				return
 			}
 			plan.EchoModel = requested
+			plan.Redact = redact
 			plan.Upstream.URL = a.URL
 			plan.Upstream.Proxy = a.Proxy
 			plan.Upstream.AccountUID = a.UID
@@ -742,11 +809,20 @@ func (g *gateway) deepRequest(w http.ResponseWriter, r *http.Request, routeName 
 				}
 			}
 			if provider {
-				usage, status, err = g.deepProvider(&written, r, a, routeName, body, model)
+				pr := r
+				if redact.hasEntries() {
+					pr = r.WithContext(context.WithValue(r.Context(), redactCtxKey{}, redact))
+				}
+				usage, status, err = g.deepProvider(&written, pr, a, routeName, body, model)
 				blocked = errors.Is(err, errContentBlocked)
 				var httpErr *providerHTTPError
 				if errors.As(err, &httpErr) {
 					providerErr = httpErr
+					if httpErr.waf {
+						// WAF block is not an account fault: release neutrally so
+						// the lease does not cool down the account.
+						blocked = true
+					}
 				}
 				var window contextWindowError
 				if errors.As(err, &window) {
@@ -784,7 +860,7 @@ func (g *gateway) deepRequest(w http.ResponseWriter, r *http.Request, routeName 
 			break
 		}
 		sw := streamWriter{&written}
-		out := g.attempt(r.Context(), plan, func(frame []byte) error {
+		emitFrame := func(frame []byte) error {
 			if written.status == 0 {
 				w.Header().Set("Content-Type", "text/event-stream; charset=utf-8")
 				w.Header().Set("Cache-Control", "no-cache")
@@ -796,9 +872,26 @@ func (g *gateway) deepRequest(w http.ResponseWriter, r *http.Request, routeName 
 				return e
 			}
 			return sw.FlushError()
-		})
+		}
+		out := g.attempt(r.Context(), plan, emitFrame)
 		attempted = out.kind != "invalid_plan"
 		usage, status, final, contentType = out.Usage, out.status, out.Final, out.ContentType
+		if chat && out.kind == "http_error" && status == 400 && out.errCode == 11133 && !paramInvalidRetried && written.status == 0 && len(usage) == 0 {
+			paramInvalidRetried = true
+			if paramInvalidRetryWait > 0 {
+				timer := time.NewTimer(paramInvalidRetryWait)
+				select {
+				case <-timer.C:
+				case <-r.Context().Done():
+					timer.Stop()
+				}
+			}
+			if r.Context().Err() == nil {
+				out = g.attempt(r.Context(), plan, emitFrame)
+				attempted = out.kind != "invalid_plan"
+				usage, status, final, contentType = out.Usage, out.status, out.Final, out.ContentType
+			}
+		}
 		if out.kind == "" {
 			break
 		}
@@ -829,8 +922,21 @@ func (g *gateway) deepRequest(w http.ResponseWriter, r *http.Request, routeName 
 		outcome = "client_aborted"
 		status = 499
 	}
-	if lease == nil || outcome == "unresolved" {
+	if lease == nil {
 		nativeError(streamWriter{w}, bucket, 503, written.status != 0, "upstream result unresolved")
+		return
+	}
+	if outcome == "unresolved" {
+		if p.StrictSettlement {
+			d.blocked.Store(true)
+			_ = d.store.Unresolved(rid)
+			terminal = true
+			nativeError(streamWriter{w}, bucket, 503, written.status != 0, "upstream result unresolved")
+			return
+		}
+		_ = d.store.Review(rid)
+		terminal = true
+		nativeError(streamWriter{w}, bucket, 502, written.status != 0, "upstream interrupted; usage pending review")
 		return
 	}
 	if videoRead && len(usage) == 0 {

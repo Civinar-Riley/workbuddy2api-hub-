@@ -252,3 +252,92 @@ func TestAdminClearUnresolvedUnblocksDeepEngine(t *testing.T) {
 		t.Fatalf("expected unblocked follow-up request 200; got code=%d blocked=%t", chatRec.Code, g.deep.blocked.Load())
 	}
 }
+
+func TestDeepEngineAuthBeforeBlockAndFreeModelAllowed(t *testing.T) {
+	g := newGateway(bootstrap{Token: "local", Epoch: "test", Internal: "http://127.0.0.1:1", NativeRoutes: []string{"chat"}})
+	defer g.transport.CloseIdleConnections()
+	defer g.upstream.CloseIdleConnections()
+	g.deep = mediaEngine(t, mediaDB(t), "test")
+	g.deep.standalone = true
+	file := filepath.Join(t.TempDir(), "settings.json")
+	p := &deepPolicy{Settings: file, Default: "cn", Upstream: defaultUpstreamTimeouts()}
+	p.Digest = saveAuthority(t, file, map[string]int{"v": 1})
+	p.Limit, p.WaitMS = 4, 2000
+	p.Keys = []dispatch.Key{{Enabled: true, Secret: "synthetic", ID: "key"}}
+	p.Accounts = []dispatch.Account{{Enabled: true, UID: "account-1", Realm: "cn", URL: "http://127.0.0.1:1", Models: []string{"demo", "hy4flash-free"}}}
+	if !g.deep.install(p) {
+		t.Fatal("install failed")
+	}
+	g.deep.blocked.Store(true)
+
+	// Missing / wrong API key must report 401 even when ledger is blocked.
+	reqNoKey := httptest.NewRequest("POST", "/v1/chat/completions", strings.NewReader(`{"model":"demo","messages":[{"role":"user","content":"hi"}]}`))
+	recNoKey := httptest.NewRecorder()
+	g.deepRequest(recNoKey, reqNoKey, "chat")
+	if recNoKey.Code != 401 {
+		t.Fatalf("expected 401 for missing key while blocked, got %d", recNoKey.Code)
+	}
+	reqBadKey := httptest.NewRequest("POST", "/v1/chat/completions", strings.NewReader(`{"model":"demo","messages":[{"role":"user","content":"hi"}]}`))
+	reqBadKey.Header.Set("Authorization", "Bearer wrong")
+	recBadKey := httptest.NewRecorder()
+	g.deepRequest(recBadKey, reqBadKey, "chat")
+	if recBadKey.Code != 401 {
+		t.Fatalf("expected 401 for wrong key while blocked, got %d", recBadKey.Code)
+	}
+
+	// Paid model is still blocked with 503 when strict block is active.
+	reqPaid := httptest.NewRequest("POST", "/v1/chat/completions", strings.NewReader(`{"model":"demo","messages":[{"role":"user","content":"hi"}]}`))
+	reqPaid.Header.Set("Authorization", "Bearer synthetic")
+	recPaid := httptest.NewRecorder()
+	g.deepRequest(recPaid, reqPaid, "chat")
+	if recPaid.Code != 503 {
+		t.Fatalf("expected 503 for paid model while blocked, got %d", recPaid.Code)
+	}
+}
+
+func TestDeepEngineLightweightInterruptedDoesNotBlockGateway(t *testing.T) {
+	// Upstream starts SSE 200 then abruptly closes without usage or [DONE].
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		io.Copy(io.Discard, r.Body)
+		w.Header().Set("Content-Type", "text/event-stream")
+		io.WriteString(w, "data: "+`{"choices":[{"delta":{"content":"partial"},"finish_reason":null}]}`+"\n\n")
+		if fl, ok := w.(http.Flusher); ok {
+			fl.Flush()
+		}
+		if hj, ok := w.(http.Hijacker); ok {
+			if conn, _, err := hj.Hijack(); err == nil {
+				conn.Close()
+			}
+		}
+	}))
+	defer server.Close()
+
+	g := newGateway(bootstrap{Token: "local", Epoch: "test", Internal: "http://127.0.0.1:1", NativeRoutes: []string{"chat"}})
+	defer g.transport.CloseIdleConnections()
+	defer g.upstream.CloseIdleConnections()
+	g.deep = mediaEngine(t, mediaDB(t), "test")
+	g.deep.standalone = true
+	file := filepath.Join(t.TempDir(), "settings.json")
+	p := &deepPolicy{Settings: file, Default: "cn", Upstream: defaultUpstreamTimeouts()}
+	p.Digest = saveAuthority(t, file, map[string]int{"v": 1})
+	p.Limit, p.WaitMS = 4, 2000
+	p.Keys = []dispatch.Key{{Enabled: true, Secret: "synthetic", ID: "key"}}
+	p.Accounts = []dispatch.Account{{Enabled: true, UID: "account-1", Realm: "cn", URL: server.URL, Headers: map[string]string{"Authorization": "Bearer mock-1"}}}
+	if !g.deep.install(p) {
+		t.Fatal("install failed")
+	}
+	req := httptest.NewRequest("POST", "/v1/chat/completions", strings.NewReader(`{"model":"demo","stream":true,"messages":[{"role":"user","content":"hi"}]}`))
+	req.Header.Set("Authorization", "Bearer synthetic")
+	rec := httptest.NewRecorder()
+	g.deepRequest(rec, req, "chat")
+	if g.deep.blocked.Load() {
+		t.Fatal("lightweight mode must not globally block gateway after mid-stream interruption")
+	}
+	_, unresolved, err := g.deep.store.Counts()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if unresolved != 0 {
+		t.Fatalf("expected 0 hybrid_unresolved in lightweight mode, got %d", unresolved)
+	}
+}

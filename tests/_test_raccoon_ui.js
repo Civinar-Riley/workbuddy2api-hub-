@@ -98,7 +98,7 @@ assert.ok(
   && html.includes('id="a2RowMenu"')
   && html.includes('id="a2AcctEditDialog"')
   && html.includes('html[data-ui="next"] #accounts table.account-cards col.acct-col-actions')
-  && html.includes('width:136px!important'),
+  && html.includes('width:148px!important'),
   '精简操作列样式或浮层菜单/编辑弹窗缺失');
 assert.ok(
   script.includes("a2OpenRowMenu(event, &quot;")

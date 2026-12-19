@@ -969,11 +969,14 @@ def _scan_daily_usage(offset, state):
             per[mid] = per.get(mid, 0) + tokens
         if not row.get("error"):
             n = int(row.get("_agg_count") or 1)
-            state["requests"][uid] = state["requests"].get(uid, 0) + n
-            state["ok_tokens"][uid] = state["ok_tokens"].get(uid, 0) + tokens
+            requests = state.setdefault("requests", {})
+            requests[uid] = requests.get(uid, 0) + n
+            ok_tokens = state.setdefault("ok_tokens", {})
+            ok_tokens[uid] = ok_tokens.get(uid, 0) + tokens
             cached = row.get("cached_tokens") or 0
             if cached:
-                state["cached"][uid] = state["cached"].get(uid, 0) + cached
+                cached_map = state.setdefault("cached", {})
+                cached_map[uid] = cached_map.get(uid, 0) + cached
 
     offset, error = app._scan_usage_from(
         offset, fold, skip_raw=lambda raw: app._line_outside_window_bytes(raw, midnight, None),

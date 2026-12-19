@@ -42,14 +42,18 @@ func (g *gateway) serveCompat(w http.ResponseWriter, r *http.Request) bool {
 	if !p.current() && g.panel != nil && g.panel.watcher.reload(time.Now()) {
 		p = d.policy.Load()
 	}
-	if !p.current() || d.blocked.Load() {
+	if !p.current() {
 		return reject(503, "Go policy or ledger unavailable")
 	}
 	if p.denied(r.RemoteAddr) {
 		return reject(403, "access denied")
 	}
-	if deepSecret(r) == "" {
+	secret := deepSecret(r)
+	if secret == "" {
 		return reject(401, "missing API key")
+	}
+	if !p.validSecret(secret) {
+		return reject(401, "invalid API key")
 	}
 	if r.Method != http.MethodPost {
 		return reject(405, "method not supported")
@@ -76,6 +80,9 @@ func (g *gateway) serveCompat(w http.ResponseWriter, r *http.Request) bool {
 	var body protocolObject
 	if json.Unmarshal(raw, &body) != nil || strings.TrimSpace(chatString(body["model"])) == "" {
 		return reject(400, "invalid JSON or missing model")
+	}
+	if d.blocked.Load() && !isFreeModelPolicy(p, strings.TrimSpace(chatString(body["model"]))) {
+		return reject(503, "Go policy or ledger unavailable")
 	}
 	if _, ok := body["stream"].(bool); body["stream"] != nil && !ok {
 		return reject(400, "invalid stream")

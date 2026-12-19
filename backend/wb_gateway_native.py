@@ -3,12 +3,14 @@ import base64
 import hashlib
 import io
 import json
+import os
 import secrets
 import threading
 import time
 from http.client import HTTPMessage
 
 import wb_ledger
+import wb_settings
 
 ROUTES = {"/v1/chat/completions": "chat", "/v1/responses": "responses",
           "/v1/messages": "messages"}
@@ -232,11 +234,17 @@ class Lease:
             self.owner.live.pop(self.rid, None)
 
     def abandon(self):
-        self.owner.blocked = True
-        try:
-            self.owner.db.hybrid_unresolved(self.rid, self.owner.epoch)
-        finally:
-            self.release()
+        if getattr(self.owner, "strict_settlement", False):
+            self.owner.blocked = True
+            try:
+                self.owner.db.hybrid_unresolved(self.rid, self.owner.epoch)
+            finally:
+                self.release()
+        else:
+            try:
+                self.owner.db.hybrid_review(self.rid, self.owner.epoch)
+            finally:
+                self.release()
 
     def finish(self, msg, digest):
         # After a write fault the only safe retry is the identical terminal
@@ -248,7 +256,8 @@ class Lease:
         except Exception:
             if not self.closed:
                 self.finish_digest = digest
-                self.owner.blocked = True
+                if getattr(self.owner, "strict_settlement", False):
+                    self.owner.blocked = True
                 self.deadline = min(self.deadline, time.monotonic() + 4)
             raise
 
@@ -299,12 +308,35 @@ class Native:
         self.db = wb_ledger.store(proxy.USAGE_LOG)
         self._ledger_owner = self.db.hybrid_recover(epoch, restart=True)
         self._close_lock = threading.Lock()
-        self.blocked = bool(self.db.hybrid_counts()["unresolved"])
+        self.strict_settlement = self._is_strict_settlement(proxy)
+        if self.strict_settlement:
+            self.blocked = bool(self.db.hybrid_counts()["unresolved"])
+        else:
+            self.blocked = False
+            try:
+                self.db.reclassify_unresolved_to_review()
+            except Exception:
+                pass
         self.lock = threading.Lock()
         self.live = {}
         self.stop = threading.Event()
         self.worker = threading.Thread(target=self.reap, daemon=True)
         self.worker.start()
+
+    @staticmethod
+    def _is_strict_settlement(proxy):
+        env = os.environ.get("WB_GATEWAY_STRICT_SETTLEMENT", "").strip().lower()
+        if env in ("1", "true", "yes", "on"):
+            return True
+        if env in ("0", "false", "no", "off"):
+            return False
+        accounts_dir = getattr(proxy, "ACCOUNTS_DIR", "")
+        if accounts_dir:
+            try:
+                return wb_settings.load(accounts_dir).get("strict_settlement") is True
+            except Exception:
+                pass
+        return False
 
     def active(self):
         return not self.stop.is_set() and self.db.hybrid_current(self._ledger_owner)
@@ -356,6 +388,13 @@ class Native:
         import wb_webgateway
         route = ROUTES.get(msg.get("route"))
         body = msg["body"]
+        headers = msg.get("headers") or {}
+        lower_headers = {str(k).lower(): str(v) for k, v in headers.items()}
+        supplied = (lower_headers.get("authorization") or lower_headers.get("x-api-key")
+                    or lower_headers.get("api-key") or lower_headers.get("x-auth-token") or "").strip()
+        if not supplied:
+            return dict(decision="reject", status=401,
+                        body={"error": {"message": "missing API key"}})
         if route not in self.routes or msg.get("method") != "POST":
             return dict(decision="delegate", reason="unsupported_route")
         if wb_webgateway.is_web_model(str(body.get("model") or "").strip()):
@@ -368,12 +407,14 @@ class Native:
                 isinstance(t, dict) and str(t.get("type")).strip().startswith("web_")
                 for t in body.get("tools") or []):
             return dict(decision="delegate", reason="web_tools")
+        model = str(body.get("model") or "").strip().lower()
+        free_model = model in ("hy4flash-free", "hy4free", "hy4-preview-f")
         lease = Lease(self, msg, route)
         # Publish only while holding the new lease lock. A concurrent replay
         # must see the finished admission decision, not an empty plan.
         with lease.lock:
             with self.lock:
-                if self.blocked or not self.active():
+                if (self.blocked and not free_model) or not self.active():
                     return dict(decision="reject", status=503,
                                 body={"error": {"message": "settlement unavailable"}})
                 original = self.live.setdefault(lease.rid, lease)

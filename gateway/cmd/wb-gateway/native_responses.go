@@ -392,7 +392,7 @@ func translateResponses(plan nativePlan, src io.Reader, emit func([]byte) error)
 	names, _ := plan.Plan["tool_names"].(*protocolToolNames)
 	r := responseTranslator{stream: plan.Stream, emit: emit, body: body, custom: custom, names: names, tools: make(map[float64]*responseTool),
 		msgID: responseID("msg_"), reasonID: responseID("rs_"), msgIndex: -1, reasonIndex: -1}
-	usage, err := readChatSSE(src, r.consume)
+	usage, err := readChatSSERedacted(src, plan.Redact, r.consume)
 	result := nativeResult{Usage: usage}
 	if err != nil {
 		return result, err

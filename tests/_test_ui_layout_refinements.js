@@ -160,14 +160,14 @@ check('the filter matches the Chinese description',
       out.includes('hy3-x') && !out.includes('>other<'), out.slice(0, 300));
 api.setFilter('');
 
-// 2f. 空态 colspan 跟着列数走：备注多一列，对外名称列在开关打开时再多一列。
+// 2f. 空态 colspan 跟着列数走：备注多一列，连通性多一列，对外名称列在开关打开时再多一列。
 out = render([]);
-check('empty table spans 9 columns when aliases are off',
-      out.includes('colspan="9"'), out);
+check('empty table spans 10 columns when aliases are off',
+      out.includes('colspan="10"'), out);
 window.MODEL_ALIASES_ENABLED = true;
 out = render([]);
-check('empty table spans 10 columns when aliases are on',
-      out.includes('colspan="10"'), out);
+check('empty table spans 11 columns when aliases are on',
+      out.includes('colspan="11"'), out);
 window.MODEL_ALIASES_ENABLED = false;
 
 

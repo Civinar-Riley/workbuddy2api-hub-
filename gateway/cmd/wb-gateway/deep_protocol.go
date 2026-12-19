@@ -289,7 +289,11 @@ func protocolControls(out protocolObject, model string) error {
 				if n < 0 {
 					return errProtocolInput
 				}
-			case "top_p", "min_p":
+			case "top_p":
+				if n <= 0 || n > 1 {
+					return errProtocolInput
+				}
+			case "min_p":
 				if n < 0 || n > 1 {
 					return errProtocolInput
 				}

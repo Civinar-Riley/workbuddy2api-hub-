@@ -387,6 +387,87 @@ func (s *Store) CompleteRead(id string) error {
 	})
 }
 
+// Review converts an outstanding intent into a non-blocking review record.
+// It never sets Store.blocked: unknown usage stays visible in go_usage_review
+// (for quota accounting and operator inspection) without pausing new traffic.
+func (s *Store) Review(id string) error {
+	if !validID(id) {
+		return ErrConflict
+	}
+	return s.write(func(tx *sql.Tx) error {
+		name, m, err := lookup(tx, id)
+		if err != nil {
+			return err
+		}
+		if name == "" || name == unknown || name == "go_usage_review" || name == settled {
+			return nil
+		}
+		if name != intent {
+			return ErrConflict
+		}
+		if m.Reservation == nil {
+			return one(tx, "DELETE FROM extra WHERE id=? AND name='hybrid_intent'", markerID(id))
+		}
+		return one(tx, "UPDATE extra SET name='go_usage_review',stamp=? WHERE id=? AND name='hybrid_intent'", time.Now().UnixNano(), markerID(id))
+	})
+}
+
+// ReclassifyUnresolved converts previously quarantined hybrid_unresolved rows
+// into non-blocking go_usage_review entries and clears the sticky block flag.
+// Used when lightweight settlement mode is active (strict_settlement=false).
+func (s *Store) ReclassifyUnresolved() (int64, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	var moved int64
+	err := s.writeLocked(func(tx *sql.Tx) error {
+		rows, err := tx.Query("SELECT id,data FROM extra WHERE name='hybrid_unresolved'")
+		if err != nil {
+			return err
+		}
+		type item struct {
+			id  int64
+			raw []byte
+		}
+		var items []item
+		for rows.Next() {
+			var it item
+			if err := rows.Scan(&it.id, &it.raw); err != nil {
+				rows.Close()
+				return err
+			}
+			items = append(items, it)
+		}
+		if err := rows.Close(); err != nil {
+			return err
+		}
+		if err := rows.Err(); err != nil {
+			return err
+		}
+		now := time.Now().UnixNano()
+		for _, it := range items {
+			var m marker
+			if json.Unmarshal(it.raw, &m) != nil {
+				continue
+			}
+			if m.Reservation == nil {
+				if _, err := tx.Exec("DELETE FROM extra WHERE id=? AND name='hybrid_unresolved'", it.id); err != nil {
+					return err
+				}
+			} else {
+				if _, err := tx.Exec("UPDATE extra SET name='go_usage_review',stamp=? WHERE id=? AND name='hybrid_unresolved'", now, it.id); err != nil {
+					return err
+				}
+			}
+			moved++
+		}
+		return nil
+	})
+	if err == nil {
+		s.blocked = false
+	}
+	return moved, err
+}
+
 // Unresolved preserves the intent without inventing usage or debiting credit.
 func (s *Store) Unresolved(id string) error {
 	if !validID(id) {
