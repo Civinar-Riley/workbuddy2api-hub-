@@ -315,9 +315,16 @@ assert.ok(/realm-badge-raccoon[^>]*>固定小浣熊出口</.test(api.keyRealmBad
   assert.equal(byId('btnRaccoonBulkEnable').textContent, '启用');
 
   // 对齐列渲染、筛选、禁用总览与新批量接口
-  assert.ok(tableHtml.includes('id="raccoonAccountsTable"') && tableHtml.includes('data-label="用量"')
+  assert.ok(
+  script.includes('hide-col-12') || html.includes('hide-col-12'),
+  'WorkBuddy 显示列应支持控制今日用量列');
+assert.ok(
+  html.includes('rc-hide-11') && script.includes('USAGE_TODAY_BY_ACCOUNT'),
+  '小浣熊显示列应支持控制今日用量列并读取 USAGE_TODAY_BY_ACCOUNT');
+assert.ok(tableHtml.includes('id="raccoonAccountsTable"') && tableHtml.includes('data-label="总用量"')
+    && tableHtml.includes('data-label="今日用量"')
     && tableHtml.includes('data-label="权重"') && tableHtml.includes('data-label="保留积分"'),
-    '小浣熊账号表应包含用量、权重与保留积分列');
+    '小浣熊账号表应包含总用量、今日用量、权重与保留积分列');
   api.renderRaccoonDisabled({accounts: racOv.accounts});
   assert.ok(byId('raccoonDisabledList').innerHTML.includes('浣熊二号'),
     '小浣熊禁用总览应渲染已停用账号');

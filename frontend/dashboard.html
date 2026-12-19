@@ -442,6 +442,7 @@ table.account-cards td[data-label="账号"] .cool-pill{display:block;width:100%;
   table.account-cards col.acct-col-reserve{width:60px}
   table.account-cards col.acct-col-credits{width:94px}
   table.account-cards col.acct-col-usage{width:88px}
+  table.account-cards col.acct-col-today{width:82px}
   table.account-cards col.acct-col-actions{width:252px}
   table.account-cards td[data-label="账号"] .acct-name-row{justify-content:center}
   table.account-cards td[data-label="账号"] .acct-err{justify-content:center}
@@ -462,7 +463,7 @@ table.account-cards td[data-label="账号"] .cool-pill{display:block;width:100%;
   table.account-cards td[data-label="积分"] .credit-stack{align-items:center}
   table.account-cards td[data-label="积分"] .credit-main,
   table.account-cards td[data-label="积分"] .credit-meta{justify-content:center}
-  table.account-cards td[data-label="用量"] .acct-usage-stack{align-items:center}
+  table.account-cards :is(td[data-label="总用量"],td[data-label="今日用量"]) .acct-usage-stack{align-items:center}
   /* 收窄左右内边距：后面那条 html[data-ui="next"] main table td 用了
      padding:10px 12px!important，所以这里也得带 !important 才生效。 */
   table.account-cards th,
@@ -525,6 +526,7 @@ table.account-cards td[data-label="账号"] .cool-pill{display:block;width:100%;
   table.account-cards col.acct-col-reserve{width:6%}
   table.account-cards col.acct-col-credits{width:12%}
   table.account-cards col.acct-col-usage{width:14%}
+  table.account-cards col.acct-col-today{width:12%}
 }
 .empty{color:var(--dim);text-align:center;padding:28px 0;font-size:13px}
 /* 价格悬停气泡：自绘，才能对齐单价并截图验收；pointer-events:none 让它不会
@@ -1263,18 +1265,21 @@ button.page-nav-top:hover{background:var(--panel2);border-color:var(--accent);co
     justify-content:flex-start;gap:6px;min-width:0;min-height:36px}
   table.account-cards td:nth-child(9)::before{content:'保留积分';white-space:nowrap;flex-shrink:0}
   table.account-cards td:nth-child(9) .acct-reserve-input{width:110px;min-height:34px;height:34px;text-align:left;padding:0 8px}
-  /* 积分（第 10 列）与用量（第 11 列）：各占一半并排。 */
+  /* 积分（第 10 列）、总用量（第 11 列）与今日用量（第 12 列）：三格等宽并排。 */
   table.account-cards td:nth-child(10),
-  table.account-cards td:nth-child(11){order:7;grid-column:span 3;
+  table.account-cards td:nth-child(11),
+  table.account-cards td:nth-child(12){order:7;grid-column:span 2;
     flex-direction:column;align-items:center;justify-content:center;gap:2px;
     padding:6px 4px;min-height:48px;
     background:var(--panel2);border-radius:8px;text-align:center}
   table.account-cards td:nth-child(10) .credit-stack{width:100%;align-items:center}
   table.account-cards td:nth-child(10) .credit-main,
   table.account-cards td:nth-child(10) .credit-meta{justify-content:center}
-  table.account-cards td:nth-child(11) .acct-usage-stack{width:100%;align-items:center}
-  table.account-cards td:nth-child(10)::before,
-  table.account-cards td:nth-child(11)::before{content:none}
+  table.account-cards td:nth-child(11) .acct-usage-stack,
+  table.account-cards td:nth-child(12) .acct-usage-stack{width:100%;align-items:center}
+  table.account-cards td:nth-child(10)::before{content:none}
+  table.account-cards td:nth-child(11)::before{content:'总用量';font-size:10px;color:var(--dim)}
+  table.account-cards td:nth-child(12)::before{content:'今日用量';font-size:10px;color:var(--dim)}
   table.account-cards td.acct-actions{order:8;grid-column:span 6;justify-content:flex-start}
   table.account-cards td.acct-actions::before{content:none}
   /* 操作区在手机上是「一条自动换行的按钮流」：两行容器的 .acct-actions-row 用
@@ -4410,6 +4415,8 @@ if(!window.__NEXT_UI__ && defaultConsoleLayout) {
     '生效时间': 'Effective from',
     '用于打开本看板。默认密码为': 'Used to open this dashboard. The default password is',
     '用量': 'Usage',
+    '总用量': 'Total usage',
+    '今日用量': 'Today usage',
     '用量 ≥80%': 'usage ≥80%',
     '用量占比': 'Usage share',
     '用量日志目录': 'Usage log directory',
@@ -5172,6 +5179,8 @@ if(!window.__NEXT_UI__ && defaultConsoleLayout) {
     "权重": "權重",
     "保留积分": "保留積分",
     "用量": "用量",
+    "总用量": "總用量",
+    "今日用量": "今日用量",
     "仅影响桌面端显示": "僅影響桌面版顯示",
     "切换": "切換",
     "打开": "開啟",
@@ -10665,6 +10674,7 @@ footer .log-path summary{cursor:pointer;color:var(--accent)}
   #accounts.hide-col-8 :is(col,th,td:not([colspan])):nth-child(8){display:none!important}
   #accounts.hide-col-9 :is(col,th,td:not([colspan])):nth-child(9){display:none!important}
   #accounts.hide-col-11 :is(col,th,td:not([colspan])):nth-child(11){display:none!important}
+  #accounts.hide-col-12 :is(col,th,td:not([colspan])):nth-child(12){display:none!important}
 }
 #quickDialog,#columnDialog,#raccoonColumnDialog,#codeartsColumnDialog{background:var(--panel);color:var(--fg);border:1px solid var(--line);box-shadow:0 24px 80px #11182733;border-radius:18px;width:min(560px,94vw);max-height:85dvh;padding:18px;margin:10vh auto auto;box-sizing:border-box}
 #columnDialog,#raccoonColumnDialog,#codeartsColumnDialog{width:min(420px,94vw)}
@@ -10870,6 +10880,7 @@ footer .log-path summary{cursor:pointer;color:var(--accent)}
   #raccoonAccounts table.account-cards col.rc-reserve{width:50px}
   #raccoonAccounts table.account-cards col.rc-credits{width:104px}
   #raccoonAccounts table.account-cards col.rc-usage{width:62px}
+  #raccoonAccounts table.account-cards col.rc-today{width:62px}
   #raccoonAccounts table.account-cards col.rc-actions{width:222px}
   #raccoonAccounts table.account-cards th,
   #raccoonAccounts table.account-cards td{padding:8px 6px!important;vertical-align:middle!important}
@@ -10937,6 +10948,7 @@ footer .log-path summary{cursor:pointer;color:var(--accent)}
   #raccoonAccounts table.account-cards col.rc-reserve{width:64px}
   #raccoonAccounts table.account-cards col.rc-credits{width:116px}
   #raccoonAccounts table.account-cards col.rc-usage{width:84px}
+  #raccoonAccounts table.account-cards col.rc-today{width:80px}
   #raccoonAccounts table.account-cards col.rc-actions{width:240px}
   #raccoonAccounts table.account-cards th:nth-child(2),
   #raccoonAccounts table.account-cards tbody tr:not(.cool-row) td:nth-child(2){left:32px}
@@ -10965,7 +10977,8 @@ footer .log-path summary{cursor:pointer;color:var(--accent)}
   #raccoonAccounts.rc-hide-7 :is(col,th,td:not([colspan])):nth-child(7),
   #raccoonAccounts.rc-hide-8 :is(col,th,td:not([colspan])):nth-child(8),
   #raccoonAccounts.rc-hide-9 :is(col,th,td:not([colspan])):nth-child(9),
-  #raccoonAccounts.rc-hide-10 :is(col,th,td:not([colspan])):nth-child(10){display:none!important}
+  #raccoonAccounts.rc-hide-10 :is(col,th,td:not([colspan])):nth-child(10),
+  #raccoonAccounts.rc-hide-11 :is(col,th,td:not([colspan])):nth-child(11){display:none!important}
   #codeartsAccounts.cc-hide-3 :is(col,th,td:not([colspan])):nth-child(3),
   #codeartsAccounts.cc-hide-4 :is(col,th,td:not([colspan])):nth-child(4),
   #codeartsAccounts.cc-hide-5 :is(col,th,td:not([colspan])):nth-child(5),
@@ -16505,6 +16518,9 @@ async function loadRaccoonOverview(force){
       byAcct.accounts.forEach(function(item){
         if(item && item.account) USAGE_BY_ACCOUNT[item.account] = item;
       });
+      if(typeof USAGE_TODAY_BY_ACCOUNT === "object"){
+        USAGE_TODAY_BY_ACCOUNT = (byAcct.today && typeof byAcct.today === "object") ? byAcct.today : {};
+      }
     }
     await loadProxySlots();
     renderRaccoonCards(r);
@@ -16960,6 +16976,8 @@ function raccoonAccountRowHtml(a){
     ? Number(a.reserve_credits) : null;
   const usage = (typeof USAGE_BY_ACCOUNT === "object" && USAGE_BY_ACCOUNT && USAGE_BY_ACCOUNT[uidRaw])
     || {requests: 0, total_tokens: 0, cached_tokens: 0};
+  const todayUsage = (typeof USAGE_TODAY_BY_ACCOUNT === "object" && USAGE_TODAY_BY_ACCOUNT && USAGE_TODAY_BY_ACCOUNT[uidRaw])
+    || {requests: 0, total_tokens: 0, cached_tokens: 0};
   const conc = (a.active_concurrent != null ? a.active_concurrent : 0)
     + "/" + (a.max_concurrent != null ? a.max_concurrent : "—")
     + (a.rpm_1m > 0 ? '<div style="font-size:11px;color:var(--dim)">1m: ' + a.rpm_1m + '次</div>' : "");
@@ -17027,12 +17045,21 @@ function raccoonAccountRowHtml(a){
     +   ' placeholder="不保留" title="余额降至该阈值及以下时自动暂停分发（留空或 0 表示不限制）"'
     +   ' onchange="raccoonSetReserve(&quot;' + uidSafe + '&quot;, this.value, this)"></td>'
     + '<td style="text-align:center;white-space:normal" data-label="积分"' + (cred && cred.remain != null ? ' data-sort="' + Number(cred.remain) + '"' : '') + '>' + creditsHtml + '</td>'
-    + '<td style="text-align:center" data-label="用量" data-sort="' + Number(usage.total_tokens || 0) + '"'
-    +   ' data-tip="' + ((Number(usage.total_tokens || 0) > 0 || Number(usage.requests || 0) > 0) ? ('请求 ' + fmt(usage.requests || 0) + ' 次 · 总 Token ' + fmt(usage.total_tokens || 0) + ' · 缓存 ' + fmt(usage.cached_tokens || 0)) : '暂无历史用量') + '">'
+    + '<td style="text-align:center" data-label="总用量" data-sort="' + Number(usage.total_tokens || 0) + '"'
+    +   ' data-tip="' + ((Number(usage.total_tokens || 0) > 0 || Number(usage.requests || 0) > 0) ? ('总请求 ' + fmt(usage.requests || 0) + ' 次 · 总 Token ' + fmt(usage.total_tokens || 0) + ' · 总缓存 ' + fmt(usage.cached_tokens || 0)) : '暂无历史用量') + '">'
     +   ((Number(usage.total_tokens || 0) > 0 || Number(usage.requests || 0) > 0)
         ? ('<div class="acct-usage-stack">'
           + '<div class="acct-usage-main"><b>' + fmtCompact(usage.total_tokens || 0) + '</b><span class="acct-usage-unit">tok</span></div>'
           + '<div class="acct-usage-sub">' + fmtCompact(usage.requests || 0) + ' 次</div>'
+          + '</div>')
+        : '<span class="acct-usage-empty">—</span>')
+    + '</td>'
+    + '<td style="text-align:center" data-label="今日用量" data-sort="' + Number(todayUsage.total_tokens || 0) + '"'
+    +   ' data-tip="' + ((Number(todayUsage.total_tokens || 0) > 0 || Number(todayUsage.requests || 0) > 0) ? ('今日请求 ' + fmt(todayUsage.requests || 0) + ' 次 · 今日 Token ' + fmt(todayUsage.total_tokens || 0) + ' · 今日缓存 ' + fmt(todayUsage.cached_tokens || 0)) : '今日暂无用量') + '">'
+    +   ((Number(todayUsage.total_tokens || 0) > 0 || Number(todayUsage.requests || 0) > 0)
+        ? ('<div class="acct-usage-stack">'
+          + '<div class="acct-usage-main"><b>' + fmtCompact(todayUsage.total_tokens || 0) + '</b><span class="acct-usage-unit">tok</span></div>'
+          + '<div class="acct-usage-sub">' + fmtCompact(todayUsage.requests || 0) + ' 次</div>'
           + '</div>')
         : '<span class="acct-usage-empty">—</span>')
     + '</td>'
@@ -17059,7 +17086,7 @@ function raccoonAccountRowsGrouped(list){
         + '<button class="sec mini" onclick="setRaccoonGroupEnabled(&quot;' + key + '&quot;, false, this)">本组停用</button>'
         + '<button class="sec mini" onclick="focusRaccoonGroup(&quot;' + key + '&quot;)">只看此组</button>'
       : '<span class="acct-group-count">未归组的账号没有服务端分组，先给它们设一个分组</span>';
-    const header = '<tr class="acct-group-row" data-group="' + key + '"><td colspan="11">'
+    const header = '<tr class="acct-group-row" data-group="' + key + '"><td colspan="12">'
       + '<div class="acct-group-head">'
       +   '<button type="button" class="acct-group-toggle" aria-expanded="' + (collapsed ? 'false' : 'true') + '"'
       +     ' onclick="toggleRaccoonGroupCollapse(&quot;' + key + '&quot;)">'
@@ -17110,7 +17137,7 @@ function renderRaccoonAccounts(r){
   const tableHtml = function(body){
     return '<div class="table-wrap"><table id="raccoonAccountsTable" class="data-cards account-cards"><colgroup>'
       + '<col class="rc-check"><col class="rc-name"><col class="rc-tags"><col class="rc-status"><col class="rc-activity">'
-      + '<col class="rc-egress"><col class="rc-weight"><col class="rc-reserve"><col class="rc-credits"><col class="rc-usage"><col class="rc-actions">'
+      + '<col class="rc-egress"><col class="rc-weight"><col class="rc-reserve"><col class="rc-credits"><col class="rc-usage"><col class="rc-today"><col class="rc-actions">'
       + '</colgroup>'
       + '<thead><tr>'
       + '<th class="acct-check" style="text-align:center"><input type="checkbox" id="raccoonSelAll" onchange="toggleRaccoonSelAll(this)" title="全选 / 取消全选当前列表"></th>'
@@ -17122,7 +17149,8 @@ function renderRaccoonAccounts(r){
       + '<th style="text-align:center">权重</th>'
       + '<th style="text-align:center">保留积分</th>'
       + '<th style="text-align:center">积分</th>'
-      + '<th style="text-align:center">用量</th>'
+      + '<th style="text-align:center" title="历史累计 Token · 请求数 · 缓存">总用量</th>'
+      + '<th style="text-align:center" title="今日（本地 0 点起）Token · 请求数 · 缓存">今日用量</th>'
       + '<th style="text-align:center">操作</th>'
       + '</tr></thead><tbody>' + body + '</tbody></table></div>';
   };
@@ -19906,8 +19934,8 @@ const SORT_COL_KINDS = {
   analyticsKeyTable: ['text', 'text', 'num', 'num', 'num', 'num', 'num', null],
   perfMatrix:       ['text', 'text', 'text', 'num', 'num', 'num', 'num', 'num',
                      'num', 'num', 'num', 'num', 'num'],
-  accounts:         [null, 'text', 'text', 'text', 'text', 'text', null, null, 'num', 'num', 'num', null],
-  raccoonAccountsTable: [null, 'text', 'text', 'text', 'text', null, null, 'num', 'num', 'num', null],
+  accounts:         [null, 'text', 'text', 'text', 'text', 'text', null, null, 'num', 'num', 'num', 'num', null],
+  raccoonAccountsTable: [null, 'text', 'text', 'text', 'text', null, null, 'num', 'num', 'num', 'num', null],
   codeartsAccountsTable: [null, 'text', 'text', 'text', null, 'num', 'num', 'text', null],
   // 名称 / 代理地址是 <input>（textContent 恒为空串，按它排等于没排）、启用是复选框、
   // 操作是按钮列——登记成 null，别让表头挂上一个点了没反应的箭头。
@@ -20713,6 +20741,7 @@ function toast(msg, kind){
 
 /* ------------------------------- accounts ------------------------------- */
 let USAGE_BY_ACCOUNT = {};
+let USAGE_TODAY_BY_ACCOUNT = {};
 
 /* The API sends epoch seconds; display the recovery in the browser's local time. */
 function fmtCoolAt(epoch){
@@ -20743,7 +20772,7 @@ function fmtLeft(seconds){
 const TIP_COOL_HIT = '上游判定该模型额度用满（code 6004）；仅此模型受限，同账号其他模型照常接单';
 const TIP_COOL_PLAIN = '上游临时限流（429），到点自动恢复；仅此模型受限，同账号其他模型照常接单';
 const TIP_LIMIT = '该模型今日 token 用量达到「按模型每日 Token 限额」；仅此模型受限，同账号其他模型照常接单';
-const COOL_ROW_COLS = 12;   // 与 accounts 表头的列数一致（含最左侧勾选列）
+const COOL_ROW_COLS = 13;   // 与 accounts 表头的列数一致（含最左侧勾选列）
 function coolRow(a){
   const list = a && Array.isArray(a.modelCooldowns) ? a.modelCooldowns : [];
   const pills = list.map(c => {
@@ -21199,6 +21228,7 @@ function accountRow(a){
   const realmAttr = esc(String(a.realm || 'intl').replace(/[^\w-]/g, ''));
   const nameAttr = esc(String(a.nickname || '').replace(/["'\\<>]/g, ''));
   const usage = USAGE_BY_ACCOUNT[a.uid] || {};
+  const todayUsage = (typeof USAGE_TODAY_BY_ACCOUNT === 'object' && USAGE_TODAY_BY_ACCOUNT && USAGE_TODAY_BY_ACCOUNT[a.uid]) || {};
   const isTokenBad = !!(a.tokenExpired || a.expiresIn === 'expired');
   const guardBadge = creditGuardBadge(a);
   const held = Number(a.creditHeld);
@@ -21412,12 +21442,21 @@ function accountRow(a){
     +   ' title="' + esc(roTip) + '"'
     +   ' onchange="setAccountReserveCredits(&quot;' + uidAttr + '&quot;, this.value, this)"></td>'
     + '<td style="text-align:center;white-space:normal" data-label="积分"' + (cred && cred.remain != null ? ' data-sort="' + Number(cred.remain) + '"' : '') + '>' + credText + '</td>'
-    + '<td style="text-align:center" data-label="用量" data-sort="' + Number(usage.total_tokens || 0) + '"'
-    +   ' data-tip="' + ((Number(usage.total_tokens || 0) > 0 || Number(usage.requests || 0) > 0) ? ('请求 ' + fmt(usage.requests) + ' 次 · 总 Token ' + fmt(usage.total_tokens) + ' · 缓存 ' + fmt(usage.cached_tokens)) : '暂无历史用量') + '">'
+    + '<td style="text-align:center" data-label="总用量" data-sort="' + Number(usage.total_tokens || 0) + '"'
+    +   ' data-tip="' + ((Number(usage.total_tokens || 0) > 0 || Number(usage.requests || 0) > 0) ? ('总请求 ' + fmt(usage.requests) + ' 次 · 总 Token ' + fmt(usage.total_tokens) + ' · 总缓存 ' + fmt(usage.cached_tokens)) : '暂无历史用量') + '">'
     +   ((Number(usage.total_tokens || 0) > 0 || Number(usage.requests || 0) > 0)
         ? ('<div class="acct-usage-stack">'
           + '<div class="acct-usage-main"><b>' + fmtCompact(usage.total_tokens) + '</b><span class="acct-usage-unit">tok</span></div>'
           + '<div class="acct-usage-sub">' + fmtCompact(usage.requests) + ' 次</div>'
+          + '</div>')
+        : '<span class="acct-usage-empty">—</span>')
+    + '</td>'
+    + '<td style="text-align:center" data-label="今日用量" data-sort="' + Number(todayUsage.total_tokens || 0) + '"'
+    +   ' data-tip="' + ((Number(todayUsage.total_tokens || 0) > 0 || Number(todayUsage.requests || 0) > 0) ? ('今日请求 ' + fmt(todayUsage.requests || 0) + ' 次 · 今日 Token ' + fmt(todayUsage.total_tokens || 0) + ' · 今日缓存 ' + fmt(todayUsage.cached_tokens || 0)) : '今日暂无用量') + '">'
+    +   ((Number(todayUsage.total_tokens || 0) > 0 || Number(todayUsage.requests || 0) > 0)
+        ? ('<div class="acct-usage-stack">'
+          + '<div class="acct-usage-main"><b>' + fmtCompact(todayUsage.total_tokens || 0) + '</b><span class="acct-usage-unit">tok</span></div>'
+          + '<div class="acct-usage-sub">' + fmtCompact(todayUsage.requests || 0) + ' 次</div>'
           + '</div>')
         : '<span class="acct-usage-empty">—</span>')
     + '</td>'
@@ -22020,6 +22059,7 @@ function accountsRenderFp(){
     JSON.stringify(ACCOUNT_FILTERS),
     new Date().toDateString(),
     JSON.stringify(window.ACCOUNTS || []), JSON.stringify(USAGE_BY_ACCOUNT || {}),
+    JSON.stringify(USAGE_TODAY_BY_ACCOUNT || {}),
     JSON.stringify(PROXY_SLOTS || []), JSON.stringify(ACTIVITY_TODAY || null),
   ].join('\u0002');
 }
@@ -22137,7 +22177,7 @@ function accountGroupHeaderRow(name, rows){
       + '<button class="sec mini" onclick="setGroupAccountsEnabled(&quot;' + key + '&quot;, false, this)">本组停用</button>'
       + '<button class="sec mini" onclick="focusAccountGroup(&quot;' + key + '&quot;)">只看此组</button>'
     : '<span class="acct-group-count">未归组的账号没有服务端分组，先给它们设一个分组</span>';
-  return '<tr class="acct-group-row" data-group="' + key + '"><td colspan="12">'
+  return '<tr class="acct-group-row" data-group="' + key + '"><td colspan="13">'
     + '<div class="acct-group-head">'
     +   '<button type="button" class="acct-group-toggle" aria-expanded="' + (collapsed ? 'false' : 'true') + '"'
     +     ' onclick="toggleAccountGroupCollapse(&quot;' + key + '&quot;)">'
@@ -22246,7 +22286,7 @@ function renderAccounts(){
     +   '<col class="acct-col-check"><col class="acct-col-version"><col class="acct-col-name">'
     +   '<col class="acct-col-tags"><col class="acct-col-status"><col class="acct-col-activity">'
     +   '<col class="acct-col-egress"><col class="acct-col-weight"><col class="acct-col-reserve"><col class="acct-col-credits">'
-    +   '<col class="acct-col-usage"><col class="acct-col-actions">'
+    +   '<col class="acct-col-usage"><col class="acct-col-today"><col class="acct-col-actions">'
     + '</colgroup><thead><tr>'
     + '<th class="acct-check" style="text-align:center">'
     +   '<input type="checkbox" id="acctSelAll" onchange="toggleAcctSelAll(this)" title="全选 / 全不选当前筛选结果（含未显示的分页）">'
@@ -22260,7 +22300,8 @@ function renderAccounts(){
     + '<th style="text-align:center">权重</th>'
     + '<th style="text-align:center" title="' + esc(RESERVE_OVERRIDE_TIP) + '">保留积分</th>'
     + '<th style="text-align:center">积分</th>'
-    + '<th style="text-align:center" title="总 Token · 请求数 · 缓存">用量</th>'
+    + '<th style="text-align:center" title="历史累计 Token · 请求数 · 缓存">总用量</th>'
+    + '<th style="text-align:center" title="今日（本地 0 点起）Token · 请求数 · 缓存">今日用量</th>'
     + '<th style="text-align:center">操作</th>'
     + '</tr></thead><tbody>' + body + '</tbody></table></div>';
   const pager = (!ACCT_GROUP_MODE && ACCT_TOTAL_PAGES > 1) ? acctPagerHtml(list.length) : '';
@@ -22336,6 +22377,7 @@ async function loadAccounts(poll, opts){
     if(!MODEL_SELECTION_SAVED && typeof AGENT_MODELS !== 'undefined' && AGENT_MODELS.length && typeof renderAgentConnForm === 'function') renderAgentConnForm();
     USAGE_BY_ACCOUNT = {};
     (byAcct.accounts || []).forEach(a => { USAGE_BY_ACCOUNT[a.account] = a; });
+    USAGE_TODAY_BY_ACCOUNT = (byAcct && byAcct.today && typeof byAcct.today === 'object') ? byAcct.today : {};
     await loadProxySlots();
     renderAccounts(!!poll);
     renderConsoleAccountHealth(window.ACCOUNTS || []);
@@ -38911,7 +38953,8 @@ function groupLogAlerts(entries){
     <label><input type="checkbox" value="7" checked><span>出口</span></label>
     <label><input type="checkbox" value="8" checked><span>权重</span></label>
     <label><input type="checkbox" value="9" checked><span>保留积分</span></label>
-    <label><input type="checkbox" value="11" checked><span>用量</span></label>
+    <label><input type="checkbox" value="11" checked><span>总用量</span></label>
+    <label><input type="checkbox" value="12" checked><span>今日用量</span></label>
   </div>
   <div class="pulse-head"><button type="button" id="essentialCols">常用列</button><button type="button" class="sec" id="allCols">全部列</button></div>
 </dialog>
@@ -38924,7 +38967,8 @@ function groupLogAlerts(entries){
     <label><input type="checkbox" value="6" checked><span>出口</span></label>
     <label><input type="checkbox" value="7" checked><span>权重</span></label>
     <label><input type="checkbox" value="8" checked><span>保留积分</span></label>
-    <label><input type="checkbox" value="10" checked><span>用量</span></label>
+    <label><input type="checkbox" value="10" checked><span>总用量</span></label>
+    <label><input type="checkbox" value="11" checked><span>今日用量</span></label>
   </div>
   <div class="pulse-head"><button type="button" id="raccoonEssentialCols">常用列</button><button type="button" class="sec" id="raccoonAllCols">全部列</button></div>
 </dialog>
@@ -39032,7 +39076,7 @@ function quickMatches(items, query){
   };
 
   const switches = Array.from(id('columnChoices').querySelectorAll('input'));
-  const widths = {2:62,4:126,6:80,7:68,8:50,9:60,11:96};
+  const widths = {2:62,4:126,6:80,7:68,8:50,9:60,11:96,12:82};
   function columns(hidden){
     let width = 32 + 100 + 68 + 92 + (root.getAttribute('data-ui') === 'next' ? 136 : 252);
     for(const option of switches){
@@ -39222,10 +39266,10 @@ function quickMatches(items, query){
   setupColumnChooser({
     boxId: 'raccoonAccounts', dialogId: 'raccoonColumnDialog', btnId: 'chooseRaccoonCols',
     choicesId: 'raccoonColumnChoices', prefix: 'rc-hide-', storageKey: 'wb.raccoon.hiddenColumns',
-    columns: [3,4,5,6,7,8,9,10], essentialId: 'raccoonEssentialCols', allId: 'raccoonAllCols',
+    columns: [3,4,5,6,7,8,9,10,11], essentialId: 'raccoonEssentialCols', allId: 'raccoonAllCols',
     essentialHidden: ['3','5','7','8','10'],
     widthVar: '--rc-table-width', baseWidth: (document.documentElement.getAttribute('data-ui') === 'next' ? 502 : 606),
-    colWidths: {3:150, 5:92, 6:130, 7:54, 8:64, 10:84},
+    colWidths: {3:150, 5:92, 6:130, 7:54, 8:64, 10:84, 11:80},
   });
   setupColumnChooser({
     boxId: 'codeartsAccounts', dialogId: 'codeartsColumnDialog', btnId: 'chooseCodeartsCols',
