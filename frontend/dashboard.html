@@ -3355,6 +3355,8 @@ if(!window.__NEXT_UI__ && defaultConsoleLayout) {
     '页面': 'Pages',
     '显示列': 'Columns',
     '账号显示列': 'Account columns',
+    '小浣熊显示列': 'Raccoon columns',
+    'CodeArts 显示列': 'CodeArts columns',
     '常用列': 'Essentials',
     '全部列': 'All columns',
     '仅影响桌面端显示': 'Desktop display only',
@@ -5158,6 +5160,8 @@ if(!window.__NEXT_UI__ && defaultConsoleLayout) {
     "没有匹配结果": "沒有相符結果",
     "显示列": "顯示欄位",
     "账号显示列": "帳號顯示欄位",
+    "小浣熊显示列": "小浣熊顯示欄位",
+    "CodeArts 显示列": "CodeArts 顯示欄位",
     "常用列": "常用欄位",
     "全部列": "全部欄位",
     "档位": "方案",
@@ -7180,6 +7184,7 @@ html[data-ui="next"] .modal button.sec.danger:hover{
 }
 html[data-ui="next"] main .console-filterbar > button.sec.mini{
   padding:4px 10px!important;white-space:nowrap;flex-shrink:0;
+  font-size:12px;line-height:1.2;align-items:center;justify-content:center;
 }
 html[data-ui="next"] main button.primary,
 html[data-ui="next"] main .btn.primary{
@@ -10623,7 +10628,7 @@ footer .log-path summary{cursor:pointer;color:var(--accent)}
   #accounts .acct-actions-row button{min-height:28px}
 }
 @media(min-width:641px){
-  html[data-ui="next"] #accountsBody #chooseCols{display:inline-flex;gap:4px}
+  html[data-ui="next"] #accountsBody #chooseCols{display:inline-flex;align-items:center;justify-content:center;gap:4px;line-height:1.2}
   #chooseCols.is-custom{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
   #accounts table.account-cards{min-width:var(--acct-table-width,1086px)!important}
   #accounts table.account-cards col{width:auto}
@@ -10660,9 +10665,9 @@ footer .log-path summary{cursor:pointer;color:var(--accent)}
   #accounts.hide-col-9 :is(col,th,td:not([colspan])):nth-child(9){display:none!important}
   #accounts.hide-col-11 :is(col,th,td:not([colspan])):nth-child(11){display:none!important}
 }
-#quickDialog,#columnDialog{background:var(--panel);color:var(--fg);border:1px solid var(--line);box-shadow:0 24px 80px #11182733;border-radius:18px;width:min(560px,94vw);max-height:85dvh;padding:18px;margin:10vh auto auto;box-sizing:border-box}
-#columnDialog{width:min(420px,94vw)}
-#quickDialog::backdrop,#columnDialog::backdrop{background:rgba(15,23,42,.42);backdrop-filter:blur(3px)}
+#quickDialog,#columnDialog,#raccoonColumnDialog,#codeartsColumnDialog{background:var(--panel);color:var(--fg);border:1px solid var(--line);box-shadow:0 24px 80px #11182733;border-radius:18px;width:min(560px,94vw);max-height:85dvh;padding:18px;margin:10vh auto auto;box-sizing:border-box}
+#columnDialog,#raccoonColumnDialog,#codeartsColumnDialog{width:min(420px,94vw)}
+#quickDialog::backdrop,#columnDialog::backdrop,#raccoonColumnDialog::backdrop,#codeartsColumnDialog::backdrop{background:rgba(15,23,42,.42);backdrop-filter:blur(3px)}
 #quickQuery{width:100%;padding:13px 14px;border:1px solid var(--line);color:var(--fg);background:var(--panel2);border-radius:10px;font-size:16px}
 #quickQuery:focus{outline:2px solid var(--accent);outline-offset:1px}
 #quickHits{max-height:49vh;overflow-y:auto;margin:12px 0;overscroll-behavior:contain}
@@ -10671,11 +10676,11 @@ footer .log-path summary{cursor:pointer;color:var(--accent)}
 #quickHits small{flex-shrink:0;font-size:12px;color:var(--dim)}
 #quickHints{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--dim);flex-wrap:wrap}
 #quickHints button{margin-left:auto}
-#columnDialog h2{margin:0;font-size:17px}
-#columnChoices{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:16px 0}
-#columnChoices label{display:flex;align-items:center;gap:9px;font-size:14px;background:var(--panel2);padding:12px;border-radius:9px;cursor:pointer}
-#columnChoices input{width:16px;height:16px;accent-color:var(--accent)}
-#columnDialog small{display:block;color:var(--dim);margin-top:6px}
+#columnDialog h2,#raccoonColumnDialog h2,#codeartsColumnDialog h2{margin:0;font-size:17px}
+#columnChoices,#raccoonColumnChoices,#codeartsColumnChoices{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:16px 0}
+#columnChoices label,#raccoonColumnChoices label,#codeartsColumnChoices label{display:flex;align-items:center;gap:9px;font-size:14px;background:var(--panel2);padding:12px;border-radius:9px;cursor:pointer}
+#columnChoices input,#raccoonColumnChoices input,#codeartsColumnChoices input{width:16px;height:16px;accent-color:var(--accent)}
+#columnDialog small,#raccoonColumnDialog small,#codeartsColumnDialog small{display:block;color:var(--dim);margin-top:6px}
 </style>
 <style>
 #gatewayWizard {
@@ -10897,9 +10902,10 @@ footer .log-path summary{cursor:pointer;color:var(--accent)}
 }
 /* CodeArts / 小浣熊账号表对齐 WorkBuddy 账号页的
    字号、列宽与信息层级（显示列、蓝色账号名、紧凑的活动列、错误原因悬浮）。 */
+#chooseRaccoonCols,#chooseCodeartsCols{display:none}
 @media (min-width:641px){
   /* ---- CodeArts ---- */
-  #codeartsAccounts table.codearts-table{font-size:13px;min-width:1040px}
+  #codeartsAccounts table.codearts-table{font-size:13px;min-width:var(--cc-table-width,1040px)}
   #codeartsAccounts table.codearts-table th{font-size:11px!important;white-space:normal!important;overflow-wrap:anywhere}
   #codeartsAccounts table.codearts-table col.cc-check{width:32px}
   #codeartsAccounts table.codearts-table col.cc-account{width:200px}
@@ -10918,7 +10924,7 @@ footer .log-path summary{cursor:pointer;color:var(--accent)}
   #codeartsAccounts .badge,.codearts-table .note-chip{font-size:10.5px!important}
 
   /* ---- Raccoon ---- */
-  #raccoonAccounts table.account-cards{font-size:13px;min-width:1180px!important}
+  #raccoonAccounts table.account-cards{font-size:13px;min-width:var(--rc-table-width,1180px)!important}
   #raccoonAccounts table.account-cards th{font-size:11px!important;white-space:normal!important;overflow-wrap:anywhere}
   #raccoonAccounts table.account-cards col.rc-check{width:32px}
   #raccoonAccounts table.account-cards col.rc-name{width:176px}
@@ -10965,13 +10971,12 @@ footer .log-path summary{cursor:pointer;color:var(--accent)}
   #codeartsAccounts.cc-hide-6 :is(col,th,td:not([colspan])):nth-child(6),
   #codeartsAccounts.cc-hide-7 :is(col,th,td:not([colspan])):nth-child(7),
   #codeartsAccounts.cc-hide-8 :is(col,th,td:not([colspan])):nth-child(8){display:none!important}
+  html[data-ui="next"] #raccoonAccountsBody #chooseRaccoonCols,
+  html[data-ui="next"] #codeartsAccountsSection #chooseCodeartsCols{display:inline-flex;align-items:center;justify-content:center;gap:4px;line-height:1.2}
+  html[data-ui="next"] #raccoonAccountsBody #chooseRaccoonCols.is-custom,
+  html[data-ui="next"] #codeartsAccountsSection #chooseCodeartsCols.is-custom{
+    background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
 }
-#chooseRaccoonCols,#chooseCodeartsCols{display:none}
-html[data-ui="next"] #raccoonAccountsBody #chooseRaccoonCols,
-html[data-ui="next"] #codeartsAccountsSection #chooseCodeartsCols{display:inline-flex;gap:4px}
-html[data-ui="next"] #raccoonAccountsBody #chooseRaccoonCols.is-custom,
-html[data-ui="next"] #codeartsAccountsSection #chooseCodeartsCols.is-custom{
-  background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
 </style>
 </head>
 <body>
@@ -38985,7 +38990,7 @@ function quickMatches(items, query){
     openSearch();
   });
   window.closeQuickTools = () => {
-    for(const d of [search,cols]) if(d.hasAttribute('open')) d.close();
+    for(const d of [search,cols,id('raccoonColumnDialog'),id('codeartsColumnDialog')]) if(d && d.hasAttribute('open')) d.close();
     resetSearch();
   };
 })();
@@ -39003,17 +39008,24 @@ function quickMatches(items, query){
     if(!choicesEl) return;
     const choices = Array.from(choicesEl.querySelectorAll('input'));
     function apply(hidden){
-      choices.forEach(function(c){ c.checked = hidden.indexOf(c.value) < 0; });
+      let width = opts.baseWidth || 0;
+      choices.forEach(function(c){
+        c.checked = hidden.indexOf(c.value) < 0;
+        if(c.checked && opts.colWidths) width += (opts.colWidths[c.value] || 0);
+      });
       opts.columns.forEach(function(n){
         box.classList.toggle(opts.prefix + n, hidden.indexOf(String(n)) >= 0);
       });
+      if(opts.widthVar && width > 0) box.style.setProperty(opts.widthVar, width + 'px');
       btn.classList.toggle('is-custom', hidden.length > 0);
     }
     let hidden = [];
-    try {
-      const raw = JSON.parse(localStorage.getItem(opts.storageKey));
-      if(Array.isArray(raw)) hidden = raw.map(String);
-    } catch(e){}
+    if(document.documentElement.getAttribute('data-ui') === 'next'){
+      try {
+        const raw = JSON.parse(localStorage.getItem(opts.storageKey));
+        if(Array.isArray(raw)) hidden = raw.map(String);
+      } catch(e){}
+    }
     apply(hidden);
     function choose(list){
       apply(list);
@@ -39033,12 +39045,16 @@ function quickMatches(items, query){
     choicesId: 'raccoonColumnChoices', prefix: 'rc-hide-', storageKey: 'wb.raccoon.hiddenColumns',
     columns: [3,4,5,6,7,8,9,10], essentialId: 'raccoonEssentialCols', allId: 'raccoonAllCols',
     essentialHidden: ['3','5','7','8','10'],
+    widthVar: '--rc-table-width', baseWidth: 606,
+    colWidths: {3:150, 5:92, 6:130, 7:54, 8:64, 10:84},
   });
   setupColumnChooser({
     boxId: 'codeartsAccounts', dialogId: 'codeartsColumnDialog', btnId: 'chooseCodeartsCols',
     choicesId: 'codeartsColumnChoices', prefix: 'cc-hide-', storageKey: 'wb.codearts.hiddenColumns',
     columns: [3,4,5,6,7,8], essentialId: 'codeartsEssentialCols', allId: 'codeartsAllCols',
-    essentialHidden: ['4','5','6','7','8'],
+    essentialHidden: ['4','7','8'],
+    widthVar: '--cc-table-width', baseWidth: 466,
+    colWidths: {3:84, 4:110, 5:136, 6:116, 7:52, 8:76},
   });
 })();
 </script>

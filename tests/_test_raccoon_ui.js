@@ -69,6 +69,30 @@ assert.ok(script.includes('rc-acct-name') && script.includes('rc-acct-meta') && 
   '小浣熊账号行缺少对齐 WorkBuddy 的账号名/元信息/错误原因样式');
 assert.ok(script.includes('rc-hide-') && script.includes('wb.raccoon.hiddenColumns'),
   '小浣熊「显示列」缺少隐藏列类或本地持久化');
+assert.ok(
+  html.includes('#accountsBody #chooseCols{display:inline-flex;align-items:center;justify-content:center;gap:4px;line-height:1.2}')
+  && html.includes('#codeartsAccountsSection #chooseCodeartsCols{display:inline-flex;align-items:center;justify-content:center;gap:4px;line-height:1.2}'),
+  '三渠道「显示列」按钮缺少统一的垂直居中与行高样式');
+assert.ok(
+  html.includes('#raccoonColumnDialog,#codeartsColumnDialog')
+  && html.includes('#columnChoices,#raccoonColumnChoices,#codeartsColumnChoices'),
+  '小浣熊 / CodeArts「显示列」弹窗未复用 WorkBuddy 弹窗样式');
+assert.ok(
+  script.includes("essentialHidden: ['4','7','8']")
+  && script.includes('--rc-table-width')
+  && script.includes('--cc-table-width'),
+  'CodeArts 常用列或动态表宽变量未正确配置');
+assert.ok(
+  script.includes("id('raccoonColumnDialog')") && script.includes("id('codeartsColumnDialog')"),
+  'closeQuickTools 未同步关闭小浣熊 / CodeArts 显示列弹窗');
+const hideAt = html.indexOf('#chooseRaccoonCols,#chooseCodeartsCols{display:none}');
+const mediaAt = html.indexOf('@media (min-width:641px){', hideAt);
+const styleEndAt = html.indexOf('</style>', mediaAt);
+const mediaCloseAt = styleEndAt > mediaAt ? html.lastIndexOf('}', styleEndAt) : -1;
+const showAt = html.indexOf('#codeartsAccountsSection #chooseCodeartsCols{display:inline-flex', mediaAt);
+assert.ok(
+  hideAt >= 0 && mediaAt > hideAt && showAt > mediaAt && mediaCloseAt > showAt,
+  '小浣熊 / CodeArts「显示列」按钮应在 @media (min-width:641px) 内才显示');
 assert.ok(script.includes('hourly_limit: Math.max(0, Math.min(50'), '保存小浣熊设置未提交 hourly_limit');
 assert.ok(script.includes('num("setRaccoonHourlyLimit", cfg.hourly_limit, 40)'), '设置页未回填 hourly_limit');
 assert.ok(html.includes('<option value="cooling">冷却中</option>'), '状态筛选缺少「冷却中」');
